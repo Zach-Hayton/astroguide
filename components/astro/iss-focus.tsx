@@ -245,7 +245,7 @@ export default function ISSFocus({
             >
               {!loaded && (
                 <output className="iss-focus-status" aria-live="polite">
-                  Loading detailed model…
+                  Loading model...
                 </output>
               )}
               <Canvas
