@@ -23,6 +23,9 @@ export default function Header({ active }: { active?: string }) {
         <Link href="/catalog" className={active === 'catalog' ? 'active' : ''}>
           My catalog
         </Link>
+          <Link href="/calculator" className={active === 'calculator' ? 'active' : ''}>
+              Calculator
+          </Link>
       </nav>
       <AccountLink />
     </header>
