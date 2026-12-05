@@ -1,5 +1,7 @@
 'use client';
 import {
+  Component,
+  type ReactNode,
   Suspense,
   lazy,
   useEffect,
@@ -17,8 +19,30 @@ import {
 import * as THREE from 'three';
 import { equatorial, starColor, type SkyFeature } from '@/lib/astro/data';
 import HeroISS from './hero-iss';
+import { inspectionTargets, type InspectionTarget } from './inspection-targets';
 const ISSFocus = lazy(() => import('./iss-focus'));
-function Earth({ onInspect }: { onInspect: () => void }) {
+// An asset failure must not take down Earth or the inspection/retry controls.
+class OrbitModelBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+function Earth({
+  selected,
+  modelAttempt,
+  onInspect,
+}: {
+  selected: InspectionTarget;
+  modelAttempt: number;
+  onInspect: () => void;
+}) {
   const globe = useRef<THREE.Group>(null);
   // Track only user rotation and its momentum; idle spin stays independent.
   const dragRotation = useRef(new THREE.Euler());
@@ -144,9 +168,15 @@ function Earth({ onInspect }: { onInspect: () => void }) {
           fragmentShader={`varying vec3 n;varying vec3 eye;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(eye))),5.);gl_FragColor=vec4(.1,.3,.8,f*.12);}`}
         />
       </mesh>
-      <Suspense fallback={null}>
-        <HeroISS dragRotation={dragRotation} onInspect={onInspect} />
-      </Suspense>
+      <OrbitModelBoundary key={`${selected}-${modelAttempt}`}>
+        <Suspense fallback={null}>
+          <HeroISS
+            selected={selected}
+            dragRotation={dragRotation}
+            onInspect={onInspect}
+          />
+        </Suspense>
+      </OrbitModelBoundary>
     </group>
   );
 }
@@ -189,6 +219,9 @@ export default function HeroEarth() {
   );
   const [stars, setStars] = useState<SkyFeature[]>([]);
   const [focusOpen, setFocusOpen] = useState(false);
+  const [selected, setSelected] = useState<InspectionTarget>('iss');
+  const [modelAttempt, setModelAttempt] = useState(0);
+  const target = inspectionTargets[selected];
   useEffect(() => {
     fetch('/data/stars.json')
       .then((r) => r.json())
@@ -198,7 +231,7 @@ export default function HeroEarth() {
   return (
     <div
       className="hero-earth"
-      aria-label="Slowly rotating 3D Earth using NASA Blue Marble imagery, with an enlarged ISS orbiting every 90 seconds at a 51.6-degree inclination. Drag Earth to rotate with momentum."
+      aria-label={`Slowly rotating 3D Earth using NASA Blue Marble imagery, with an enlarged ${target.name} on an illustrative 90-second orbit at a ${target.inclination}-degree inclination. Drag Earth to rotate with momentum.`}
     >
       {ready && (
         <Canvas
@@ -213,7 +246,11 @@ export default function HeroEarth() {
             color="#e6f2ff"
           />
           <Suspense fallback={null}>
-            <Earth onInspect={() => setFocusOpen(true)} />
+            <Earth
+              selected={selected}
+              modelAttempt={modelAttempt}
+              onInspect={() => setFocusOpen(true)}
+            />
           </Suspense>
           <RealStars stars={stars} />
         </Canvas>
@@ -223,11 +260,16 @@ export default function HeroEarth() {
         aria-haspopup="dialog"
         onClick={() => setFocusOpen(true)}
       >
-        Inspect ISS <span aria-hidden="true">↗</span>
+        Inspect {target.shortName} <span aria-hidden="true">↗</span>
       </button>
       {focusOpen && (
         <Suspense fallback={null}>
-          <ISSFocus onClose={() => setFocusOpen(false)} />
+          <ISSFocus
+            selected={selected}
+            onSelect={setSelected}
+            onModelRetry={() => setModelAttempt((attempt) => attempt + 1)}
+            onClose={() => setFocusOpen(false)}
+          />
         </Suspense>
       )}
     </div>

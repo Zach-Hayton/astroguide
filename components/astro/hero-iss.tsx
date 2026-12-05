@@ -19,11 +19,14 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { inspectionTargets, type InspectionTarget } from './inspection-targets';
 
 export default function HeroISS({
+  selected,
   dragRotation,
   onInspect,
 }: {
+  selected: InspectionTarget;
   dragRotation: RefObject<Euler>;
   onInspect: () => void;
 }) {
@@ -96,9 +99,13 @@ export default function HeroISS({
       state.events.update?.();
     }
   });
-  const gltf = useLoader(GLTFLoader, '/models/iss.glb', (loader) => {
-    loader.setMeshoptDecoder(MeshoptDecoder);
-  });
+  const gltf = useLoader(
+    GLTFLoader,
+    selected === 'iss' ? '/models/iss.glb' : inspectionTargets.hubble.modelUrl,
+    (loader) => {
+      loader.setMeshoptDecoder(MeshoptDecoder);
+    },
+  );
   const { scene, center, scale, materials } = useMemo(() => {
     const scene = gltf.scene.clone(true);
     // Keep hover changes local; the GLTF loader caches and shares source materials.
@@ -142,12 +149,18 @@ export default function HeroISS({
   );
 
   // Local +Y is Earth's north axis; an XZ circle is its equatorial plane.
-  // Tilt the plane's normal by 51.6 degrees, then revolve prograde about +Y.
+  // Use the selected spacecraft’s base inclination, revolving prograde about +Y.
   // Earth supplies the shared center and axial tilt, outside its spinning mesh.
   // Radius and spacecraft size are exaggerated so the enlarged model clears Earth.
   return (
-    <group ref={follow}>
-      <group rotation={[0, 0, -MathUtils.degToRad(51.6)]}>
+    <group ref={follow} name={`orbiting-${selected}`}>
+      <group
+        rotation={[
+          0,
+          0,
+          -MathUtils.degToRad(Number(inspectionTargets[selected].inclination)),
+        ]}
+      >
         <group ref={orbit} rotation={[0, -2.2, 0]}>
           <group position={[3.05, 0, 0]} rotation={[0.4, -0.3, -0.25]}>
             <group scale={scale * (compact ? 0.6 : 1)}>

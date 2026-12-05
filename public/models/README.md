@@ -95,7 +95,11 @@ is a rendered thumbnail of that model; `iss-preview.png` is a rendered thumbnail
 of the existing ISS detail model. The switch card shows the alternative spacecraft.
 Selecting it replaces the inspection model and facts, resets the view, and retains
 rotation, zoom, loading/retry, and dismissal controls. Hubble loads only when
-selected. The landing-page orbit remains the ISS.
+selected. The selection is shared with the landing page: it replaces the orbiting model,
+updates the inspection button, and persists when the inspection dialog is reopened.
+Both models use the illustrative 90-second orbit and exaggerated radius/size;
+base inclination is 51.6 degrees for ISS and 28.5 degrees for Hubble. A failed
+asset load leaves Earth available, and inspection Retry also retries the orbit model.
 
 Hubble facts are approximate educational figures, not live telemetry. Altitude
 changes with orbital decay; the panel links NASA's Hubble observatory overview.

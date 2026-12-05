@@ -103,7 +103,7 @@ function DetailedSpacecraft({
 }
 
 class ModelBoundary extends Component<
-  { children: ReactNode; modelUrl: string },
+  { children: ReactNode; modelUrl: string; onRetry: () => void },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -118,6 +118,7 @@ class ModelBoundary extends Component<
           className="iss-model-retry"
           onClick={() => {
             useLoader.clear(GLTFLoader, this.props.modelUrl);
+            this.props.onRetry();
             this.setState({ failed: false });
           }}
         >
@@ -130,9 +131,18 @@ class ModelBoundary extends Component<
   }
 }
 
-export default function ISSFocus({ onClose }: { onClose: () => void }) {
+export default function ISSFocus({
+  selected,
+  onSelect,
+  onModelRetry,
+  onClose,
+}: {
+  selected: InspectionTarget;
+  onSelect: (target: InspectionTarget) => void;
+  onModelRetry: () => void;
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [selected, setSelected] = useState<InspectionTarget>('iss');
   const target = inspectionTargets[selected];
   const alternativeId = selected === 'iss' ? 'hubble' : 'iss';
   const alternative = inspectionTargets[alternativeId];
@@ -228,7 +238,11 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
             className="iss-focus-canvas"
             aria-label={`Detailed 3D ${target.name}. Drag to rotate; scroll or pinch to zoom.`}
           >
-            <ModelBoundary key={selected} modelUrl={target.modelUrl}>
+            <ModelBoundary
+              key={selected}
+              modelUrl={target.modelUrl}
+              onRetry={onModelRetry}
+            >
               {!loaded && (
                 <output className="iss-focus-status" aria-live="polite">
                   Loading detailed model…
@@ -321,7 +335,7 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
             onClick={() => {
               setLoaded(false);
               interacting.current = false;
-              setSelected(alternativeId);
+              onSelect(alternativeId);
             }}
           >
             <Image src={alternative.thumbnail} alt="" width={96} height={72} />
