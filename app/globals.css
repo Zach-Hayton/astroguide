@@ -2193,6 +2193,9 @@ select:focus-visible {
 }
 .iss-focus-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); }
 .iss-focus-visual {
+  position: sticky;
+  top: 0;
+  height: min(720px, calc(90dvh - 2px));
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -2200,7 +2203,7 @@ select:focus-visible {
   background: radial-gradient(ellipse at center, #183049 0%, #0a1725 45%, #050b12 80%);
 }
 .iss-focus-visual > .eyebrow { color: #83a9be; font-size: 10px; letter-spacing: 2px; }
-.iss-focus-canvas { position: relative; flex: 1; min-height: 460px; }
+.iss-focus-canvas { position: relative; flex: 1; min-height: 0; height: 0; }
 .iss-focus-canvas canvas { display: block; }
 .iss-focus-status { position: absolute; inset: 45% 20px auto; text-align: center; color: #b6dce9; font-size: 13px; z-index: 1; }
 .iss-focus-credit { color: #7698ae; font-size: 11px; letter-spacing: 1px; }
@@ -2223,7 +2226,7 @@ select:focus-visible {
   .iss-inspect-trigger { top: 95px; bottom: auto; right: 18px; }
   .iss-focus { width: 94vw; max-height: 94dvh; }
   .iss-focus-layout { grid-template-columns: 1fr; }
-  .iss-focus-visual { padding: 24px 20px 18px; }
+  .iss-focus-visual { position: static; height: auto; padding: 24px 20px 18px; }
   .iss-focus-canvas { min-height: 300px; height: 300px; flex: none; }
   .iss-focus-info { border-left: 0; border-top: 1px solid #273b49; padding: 24px; }
   .iss-focus-info h2 { font-size: 32px; }
@@ -2255,7 +2258,6 @@ select:focus-visible {
 .spacecraft-switch:hover { background: #183448; border-color: #9bd9f4; }
 .spacecraft-switch img { width: 96px; height: 72px; object-fit: contain; border-radius: 4px; background: #07121e; flex-shrink: 0; }
 .spacecraft-switch > span { display: grid; gap: 5px; }
-.spacecraft-switch small { font-size: 9px; letter-spacing: 1.5px; color: #93cacd; }
 .spacecraft-switch strong { font-size: 13px; font-weight: 500; }
 .spacecraft-switch span span { font-size: 11px; color: #9eb2bf; }
 .iss-focus-info .iss-model-attribution { font-size: 10px; }

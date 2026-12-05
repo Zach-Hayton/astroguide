@@ -24,10 +24,12 @@ import { inspectionTargets, type InspectionTarget } from './inspection-targets';
 
 function DetailedSpacecraft({
   modelUrl,
+  verticalOffset,
   onReady,
   interacting,
 }: {
   modelUrl: string;
+  verticalOffset: number;
   onReady: () => void;
   interacting: RefObject<boolean>;
 }) {
@@ -86,7 +88,11 @@ function DetailedSpacecraft({
       rotation.current.rotation.y += dt * 0.12;
   });
   return (
-    <group ref={rotation} rotation={[0.35, -0.4, -0.2]}>
+    <group
+      ref={rotation}
+      position={[0, verticalOffset, 0]}
+      rotation={[0.35, -0.4, -0.2]}
+    >
       <group scale={scale}>
         <group position={center}>
           <primitive object={scene} dispose={null} />
@@ -146,6 +152,41 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
           ? previous
           : document.querySelector<HTMLButtonElement>('.iss-inspect-trigger');
       target?.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => {
+    const modal = dialog.current;
+    if (!modal) return;
+    let pressedBackdrop = false;
+    const outside = (event: MouseEvent) => {
+      const bounds = modal.getBoundingClientRect();
+      return (
+        event.target === modal &&
+        (event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom)
+      );
+    };
+    const start = (event: PointerEvent) => {
+      pressedBackdrop = outside(event);
+    };
+    const cancel = () => {
+      pressedBackdrop = false;
+    };
+    const click = (event: MouseEvent) => {
+      // A drag that starts inside the model must not dismiss the dialog.
+      const startedOutside = pressedBackdrop;
+      pressedBackdrop = false;
+      if (startedOutside && outside(event)) modal.close();
+    };
+    modal.addEventListener('pointerdown', start);
+    modal.addEventListener('pointercancel', cancel);
+    modal.addEventListener('click', click);
+    return () => {
+      modal.removeEventListener('pointerdown', start);
+      modal.removeEventListener('pointercancel', cancel);
+      modal.removeEventListener('click', click);
     };
   }, []);
   return createPortal(
@@ -208,6 +249,7 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
                 <Suspense fallback={null}>
                   <DetailedSpacecraft
                     modelUrl={target.modelUrl}
+                    verticalOffset={selected === 'hubble' ? 0.35 : 0}
                     onReady={onModelReady}
                     interacting={interacting}
                   />
@@ -284,7 +326,6 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
           >
             <Image src={alternative.thumbnail} alt="" width={96} height={72} />
             <span>
-              <small>SWITCH SPACECRAFT</small>
               <strong>{alternative.name}</strong>
               <span>View 3D model →</span>
             </span>
