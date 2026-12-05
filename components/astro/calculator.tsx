@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -122,29 +121,37 @@ export default function Calculator() {
                             <p>dp/dr = -Gm(r)ρ(r) / r²</p>
                             <p>dm/dr = 4πr²ρ</p>
 
-                            <label>Mass (kg):</label>
-                            <input
-                                type="number"
-                                value={mass}
-                                onChange={(e) => setMass(e.target.value)}
-                                placeholder="Enter mass"
-                            />
+                            <div className="calculator-fields">
+                                <div className="calculator-field">
+                                    <label>Mass (kg):</label>
+                                    <input
+                                        type="number"
+                                        value={mass}
+                                        onChange={(e) => setMass(e.target.value)}
+                                        placeholder="Enter mass"
+                                    />
+                                </div>
 
-                            <label>Radius (m):</label>
-                            <input
-                                type="number"
-                                value={radius}
-                                onChange={(e) => setRadius(e.target.value)}
-                                placeholder="Enter radius"
-                            />
+                                <div className="calculator-field">
+                                    <label>Radius (m):</label>
+                                    <input
+                                        type="number"
+                                        value={radius}
+                                        onChange={(e) => setRadius(e.target.value)}
+                                        placeholder="Enter radius"
+                                    />
+                                </div>
 
-                            <label>Density (kg/m³):</label>
-                            <input
-                                type="number"
-                                value={density}
-                                onChange={(e) => setDensity(e.target.value)}
-                                placeholder="Enter density"
-                            />
+                                <div className="calculator-field">
+                                    <label>Density (kg/m³):</label>
+                                    <input
+                                        type="number"
+                                        value={density}
+                                        onChange={(e) => setDensity(e.target.value)}
+                                        placeholder="Enter density"
+                                    />
+                                </div>
+                            </div>
 
                             <button onClick={calculateHydrostatic}>
                                 Calculate
@@ -156,21 +163,27 @@ export default function Calculator() {
                         <div className="equation-section">
                             <p>L = 4πGMc / κ</p>
 
-                            <label>Mass (kg):</label>
-                            <input
-                                type="number"
-                                value={opacityMass}
-                                onChange={(e) => setOpacityMass(e.target.value)}
-                                placeholder="Enter mass"
-                            />
+                            <div className="calculator-fields">
+                                <div className="calculator-field">
+                                    <label>Mass (kg):</label>
+                                    <input
+                                        type="number"
+                                        value={opacityMass}
+                                        onChange={(e) => setOpacityMass(e.target.value)}
+                                        placeholder="Enter mass"
+                                    />
+                                </div>
 
-                            <label>Opacity (m²/kg):</label>
-                            <input
-                                type="number"
-                                value={opacity}
-                                onChange={(e) => setOpacity(e.target.value)}
-                                placeholder="Enter opacity"
-                            />
+                                <div className="calculator-field">
+                                    <label>Opacity (m²/kg):</label>
+                                    <input
+                                        type="number"
+                                        value={opacity}
+                                        onChange={(e) => setOpacity(e.target.value)}
+                                        placeholder="Enter opacity"
+                                    />
+                                </div>
+                            </div>
 
                             <button onClick={calculateEddington}>
                                 Calculate
@@ -182,13 +195,17 @@ export default function Calculator() {
                         <div className="equation-section">
                             <p>T = √(3π / 32Gρ)</p>
 
-                            <label>Density (kg/m³):</label>
-                            <input
-                                type="number"
-                                value={freefallDensity}
-                                onChange={(e) => setFreefallDensity(e.target.value)}
-                                placeholder="Enter density"
-                            />
+                            <div className="calculator-fields">
+                                <div className="calculator-field">
+                                    <label>Density (kg/m³):</label>
+                                    <input
+                                        type="number"
+                                        value={freefallDensity}
+                                        onChange={(e) => setFreefallDensity(e.target.value)}
+                                        placeholder="Enter density"
+                                    />
+                                </div>
+                            </div>
 
                             <button onClick={calculateFreefall}>
                                 Calculate
@@ -203,7 +220,8 @@ export default function Calculator() {
                     )}
                 </div>
             ) : (
-                <div></div>
+                <div>
+                </div>
             )}
 
         </div>
