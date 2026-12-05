@@ -79,3 +79,23 @@ not steer it, and the ISS keeps its own 90-second revolution. This following mot
 is an interaction effect rather than orbital precession. The orbit radius is 3.05 scene units versus Earth's 2.42,
 exaggerating altitude so the enlarged model clears the globe. No live orbital
 elements are used. Reduced-motion preference pauses the ISS at its current phase.
+
+## Hubble inspection model
+
+`hubble.glb` is the user-supplied `hubble_space_telescope.glb`, retained unchanged
+(8,146,080 bytes). Embedded glTF metadata identifies **Hubble space telescope** by
+**Cybertron B-127**, licensed under **CC BY 4.0**:
+
+- Model: https://sketchfab.com/3d-models/hubble-space-telescope-e22236fab9634c959c0525c7ab9c83d7
+- Author: https://sketchfab.com/robo-reboot
+- License: https://creativecommons.org/licenses/by/4.0/
+
+The inspection panel credits and links the creator and license. `hubble-preview.png`
+is a rendered thumbnail of that model; `iss-preview.png` is a rendered thumbnail
+of the existing ISS detail model. The switch card shows the alternative spacecraft.
+Selecting it replaces the inspection model and facts, resets the view, and retains
+rotation, zoom, loading/retry, and dismissal controls. Hubble loads only when
+selected. The landing-page orbit remains the ISS.
+
+Hubble facts are approximate educational figures, not live telemetry. Altitude
+changes with orbital decay; the panel links NASA's Hubble observatory overview.

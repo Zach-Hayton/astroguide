@@ -2237,3 +2237,26 @@ select:focus-visible {
 .iss-view-controls button { min-width: 36px; min-height: 36px; padding: 6px 12px; border: 1px solid #506f83; border-radius: 5px; background: #091725dd; color: #d5edf8; font-size: 13px; cursor: pointer; }
 .iss-view-controls button:hover { background: #1b354a; }
 .iss-view-controls button:disabled { opacity: .4; cursor: wait; }
+
+.spacecraft-switch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px;
+  margin: 22px 0;
+  text-align: left;
+  border: 1px solid #38576a;
+  border-radius: 8px;
+  background: #102131;
+  color: #d5edf8;
+  cursor: pointer;
+}
+.spacecraft-switch:hover { background: #183448; border-color: #9bd9f4; }
+.spacecraft-switch img { width: 96px; height: 72px; object-fit: contain; border-radius: 4px; background: #07121e; flex-shrink: 0; }
+.spacecraft-switch > span { display: grid; gap: 5px; }
+.spacecraft-switch small { font-size: 9px; letter-spacing: 1.5px; color: #93cacd; }
+.spacecraft-switch strong { font-size: 13px; font-weight: 500; }
+.spacecraft-switch span span { font-size: 11px; color: #9eb2bf; }
+.iss-focus-info .iss-model-attribution { font-size: 10px; }
+.iss-model-attribution a { text-decoration: underline; text-underline-offset: 3px; }

@@ -3,6 +3,7 @@
 import {
   Component,
   Suspense,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -12,23 +13,26 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import Image from 'next/image';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Box3, Group, Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-const DETAIL_MODEL_URL = '/models/iss-detail.glb?v=original-detail';
+import { inspectionTargets, type InspectionTarget } from './inspection-targets';
 
-function DetailedISS({
+function DetailedSpacecraft({
+  modelUrl,
   onReady,
   interacting,
 }: {
+  modelUrl: string;
   onReady: () => void;
   interacting: RefObject<boolean>;
 }) {
   const renderer = useThree((state) => state.gl);
-  const gltf = useLoader(GLTFLoader, DETAIL_MODEL_URL, (loader) =>
+  const gltf = useLoader(GLTFLoader, modelUrl, (loader) =>
     loader.setMeshoptDecoder(MeshoptDecoder),
   );
   const rotation = useRef<Group>(null);
@@ -93,7 +97,7 @@ function DetailedISS({
 }
 
 class ModelBoundary extends Component<
-  { children: ReactNode },
+  { children: ReactNode; modelUrl: string },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -107,7 +111,7 @@ class ModelBoundary extends Component<
         <button
           className="iss-model-retry"
           onClick={() => {
-            useLoader.clear(GLTFLoader, DETAIL_MODEL_URL);
+            useLoader.clear(GLTFLoader, this.props.modelUrl);
             this.setState({ failed: false });
           }}
         >
@@ -122,7 +126,12 @@ class ModelBoundary extends Component<
 
 export default function ISSFocus({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState<InspectionTarget>('iss');
+  const target = inspectionTargets[selected];
+  const alternativeId = selected === 'iss' ? 'hubble' : 'iss';
+  const alternative = inspectionTargets[alternativeId];
   const [loaded, setLoaded] = useState(false);
+  const onModelReady = useCallback(() => setLoaded(true), []);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const interacting = useRef(false);
   useEffect(() => {
@@ -166,7 +175,7 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
     >
       <button
         className="iss-focus-close"
-        aria-label="Close ISS focus"
+        aria-label="Close spacecraft focus"
         onClick={() => dialog.current?.close()}
       >
         ✕
@@ -176,9 +185,9 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
           <p className="eyebrow">01 / STRUCTURE STUDY</p>
           <figure
             className="iss-focus-canvas"
-            aria-label="Detailed 3D International Space Station. Drag to rotate; scroll or pinch to zoom."
+            aria-label={`Detailed 3D ${target.name}. Drag to rotate; scroll or pinch to zoom.`}
           >
-            <ModelBoundary>
+            <ModelBoundary key={selected} modelUrl={target.modelUrl}>
               {!loaded && (
                 <output className="iss-focus-status" aria-live="polite">
                   Loading detailed model…
@@ -197,8 +206,9 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
                   color="#a9dfff"
                 />
                 <Suspense fallback={null}>
-                  <DetailedISS
-                    onReady={() => setLoaded(true)}
+                  <DetailedSpacecraft
+                    modelUrl={target.modelUrl}
+                    onReady={onModelReady}
                     interacting={interacting}
                   />
                 </Suspense>
@@ -221,7 +231,10 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
                 />
               </Canvas>
             </ModelBoundary>
-            <div className="iss-view-controls" aria-label="ISS view controls">
+            <div
+              className="iss-view-controls"
+              aria-label={`${target.shortName} view controls`}
+            >
               <button
                 disabled={!loaded}
                 aria-label="Zoom in"
@@ -251,73 +264,89 @@ export default function ISSFocus({ onClose }: { onClose: () => void }) {
             </div>
           </figure>
           <p className="iss-focus-credit">
-            Drag to rotate · Scroll or pinch to zoom · NASA 3D model
+            Drag to rotate · Scroll or pinch to zoom · {target.credit}
           </p>
         </div>
         <section className="iss-focus-info">
-          <p className="eyebrow">HUMANITY IN ORBIT</p>
-          <h2 id="iss-focus-title">
-            International
-            <br />
-            Space Station
+          <p className="eyebrow">{target.eyebrow}</p>
+          <h2 id="iss-focus-title" aria-live="polite">
+            {target.name}
           </h2>
-          <p id="iss-focus-summary">
-            A laboratory in free fall, circling Earth while crews explore how to
-            live and work beyond it.
-          </p>
+          <p id="iss-focus-summary">{target.summary}</p>
+          <button
+            className="spacecraft-switch"
+            aria-label={`Switch to ${alternative.name}`}
+            onClick={() => {
+              setLoaded(false);
+              interacting.current = false;
+              setSelected(alternativeId);
+            }}
+          >
+            <Image src={alternative.thumbnail} alt="" width={96} height={72} />
+            <span>
+              <small>SWITCH SPACECRAFT</small>
+              <strong>{alternative.name}</strong>
+              <span>View 3D model →</span>
+            </span>
+          </button>
           <dl className="iss-focus-stats">
             <div>
               <dt>Approximate real-life velocity</dt>
               <dd>
-                7.66 <small>km/s</small>
+                {target.speed} <small>km/s</small>
               </dd>
-              <dd className="iss-speed-note">
-                ≈ 27,600 km/h · relative to Earth’s center
-              </dd>
+              <dd className="iss-speed-note">{target.speedNote}</dd>
             </div>
             <div>
               <dt>Typical altitude</dt>
               <dd>
-                ~400 <small>km</small>
+                {target.altitude} <small>km</small>
               </dd>
             </div>
             <div>
               <dt>Orbital period</dt>
               <dd>
-                ~90–93 <small>minutes</small>
+                {target.period} <small>minutes</small>
               </dd>
             </div>
             <div>
               <dt>Orbital inclination</dt>
               <dd>
-                51.6<small>°</small>
+                {target.inclination}
+                <small>°</small>
               </dd>
             </div>
           </dl>
           <h3>A few things to know</h3>
           <ul>
-            <li>Crews experience roughly 16 sunrises and sunsets every day.</li>
-            <li>
-              The first station module launched in 1998. People have lived
-              aboard continuously since November 2000.
-            </li>
-            <li>
-              Astronauts float because they and the station are falling around
-              Earth together—not because gravity disappears.
-            </li>
+            {target.facts.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
           </ul>
-          <p className="iss-focus-note">
-            Typical figures, not live telemetry. Altitude and speed vary. The
-            landing-page orbit is accelerated to 90 seconds, with size and
-            altitude exaggerated.
-          </p>
-          <a
-            href="https://www.nasa.gov/international-space-station/space-station-facts-and-figures/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            NASA · Station facts and figures ↗
+          <p className="iss-focus-note">{target.note}</p>
+          <a href={target.source} target="_blank" rel="noreferrer">
+            {target.sourceLabel} ↗
           </a>
+          {selected === 'hubble' && (
+            <p className="iss-model-attribution">
+              Model:{' '}
+              <a
+                href="https://sketchfab.com/3d-models/hubble-space-telescope-e22236fab9634c959c0525c7ab9c83d7"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Hubble space telescope by Cybertron B-127
+              </a>
+              {' · '}
+              <a
+                href="https://creativecommons.org/licenses/by/4.0/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC BY 4.0
+              </a>
+            </p>
+          )}
         </section>
       </div>
     </dialog>,
