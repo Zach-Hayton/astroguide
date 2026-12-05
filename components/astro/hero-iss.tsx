@@ -163,7 +163,11 @@ export default function HeroISS({
       >
         <group ref={orbit} rotation={[0, -2.2, 0]}>
           <group position={[3.05, 0, 0]} rotation={[0.4, -0.3, -0.25]}>
-            <group scale={scale * (compact ? 0.6 : 1)}>
+            <group
+              scale={
+                scale * (compact ? 0.6 : 1) * (selected === 'hubble' ? 0.75 : 1)
+              }
+            >
               <group position={center}>
                 <primitive
                   object={scene}
