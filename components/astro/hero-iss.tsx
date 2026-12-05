@@ -106,7 +106,7 @@ export default function HeroISS({
       loader.setMeshoptDecoder(MeshoptDecoder);
     },
   );
-  const { scene, center, scale, materials } = useMemo(() => {
+  const { scene, center, scale, hitSize, materials } = useMemo(() => {
     const scene = gltf.scene.clone(true);
     // Keep hover changes local; the GLTF loader caches and shares source materials.
     const copies = new Map<MeshStandardMaterial, MeshStandardMaterial>();
@@ -126,6 +126,12 @@ export default function HeroISS({
       scene,
       center: bounds.getCenter(new Vector3()).negate(),
       scale: 0.75 / Math.max(size.x, size.y, size.z),
+      // Keep slender telescope parts and the gaps between panels easy to select.
+      hitSize: size
+        .toArray()
+        .map((dimension) =>
+          Math.max(dimension * 1.15, Math.max(size.x, size.y, size.z) * 0.2),
+        ) as [number, number, number],
       materials: [...copies.values()].map((material) => ({
         material,
         emissive: material.emissive.clone(),
@@ -168,23 +174,34 @@ export default function HeroISS({
                 scale * (compact ? 0.6 : 1) * (selected === 'hubble' ? 0.75 : 1)
               }
             >
-              <group position={center}>
-                <primitive
-                  object={scene}
-                  dispose={null}
-                  onPointerOver={(event: ThreeEvent<PointerEvent>) => {
-                    event.stopPropagation();
-                    setHovered(true);
-                  }}
-                  onPointerOut={() => setHovered(false)}
-                  onPointerDown={(event: ThreeEvent<PointerEvent>) =>
-                    event.stopPropagation()
-                  }
-                  onClick={(event: ThreeEvent<MouseEvent>) => {
-                    event.stopPropagation();
-                    if (event.delta <= 5) onInspect();
-                  }}
-                />
+              <group
+                onPointerOver={(event: ThreeEvent<PointerEvent>) => {
+                  event.stopPropagation();
+                  setHovered(true);
+                }}
+                onPointerOut={() => setHovered(false)}
+                onPointerDown={(event: ThreeEvent<PointerEvent>) =>
+                  event.stopPropagation()
+                }
+                onClick={(event: ThreeEvent<MouseEvent>) => {
+                  event.stopPropagation();
+                  if (event.delta <= 5) onInspect();
+                }}
+              >
+                <group position={center}>
+                  <primitive object={scene} dispose={null} />
+                </group>
+                {selected === 'hubble' && (
+                  <mesh name="hubble-hit-area">
+                    <boxGeometry args={hitSize} />
+                    <meshBasicMaterial
+                      transparent
+                      opacity={0}
+                      depthWrite={false}
+                      colorWrite={false}
+                    />
+                  </mesh>
+                )}
               </group>
             </group>
           </group>
