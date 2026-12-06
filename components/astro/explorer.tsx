@@ -293,6 +293,13 @@ export default function Explorer() {
             <Bookmark size={15} /> My catalog
           </Link>
           <button
+              onClick={() => setImageOpen(true)}
+              aria-label="Identify an object from a photo"
+          >
+            <Camera size={18} />
+            Identify from photo
+          </button>
+          <button
             onClick={() => setHelp(true)}
             aria-label="Explorer controls and scientific notes"
           >
