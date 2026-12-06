@@ -69,6 +69,8 @@ import {
 } from '@/lib/astro/data';
 import { discover, readCatalog, updateDiscovery } from '@/lib/astro/catalog';
 import type { ViewCommand, LightState } from './space-viewport';
+import L2Viewport, { L2Information } from './l2-viewport';
+import type { ObservatoryId } from '@/lib/astro/l2';
 const SpaceViewport = dynamic(() => import('./space-viewport'), {
   ssr: false,
   loading: () => (
@@ -108,7 +110,18 @@ function Choice({
     </Select>
   );
 }
-export default function Explorer() {
+export default function Explorer({
+  journey,
+}: {
+  journey?: { progress: number; locked: boolean; onReady: () => void };
+}) {
+  const [l2DetailsOpen, setL2DetailsOpen] = useState(false);
+  const [l2View, setL2View] = useState(!!journey);
+  const [observatory, setObservatory] = useState<ObservatoryId | null>(null);
+  const selectObservatory = (id: ObservatoryId) => {
+    setObservatory(id);
+    setL2DetailsOpen(true);
+  };
   const [data, setData] = useState<Dataset | null>(null),
     [error, setError] = useState(''),
     [selected, setSelected] = useState<SpaceObject>(PLANETS[3]),
@@ -152,6 +165,7 @@ export default function Explorer() {
           resolveObject(url.searchParams.get('object') || 'earth', d) ||
           PLANETS[3];
         setSelected(obj);
+        if (url.searchParams.get('view') === 'l2') setL2View(true);
         if (url.searchParams.get('view') === 'sky') {
           setMode('sky');
           setCategory('constellations');
@@ -179,6 +193,7 @@ export default function Explorer() {
     };
   }, []);
   async function choose(o: SpaceObject) {
+    setL2View(false);
     setSelected(o);
     if (o.type === 'Constellation') setMode('sky');
     else if (mode === 'sky' && o.body) setMode('space');
@@ -274,7 +289,15 @@ export default function Explorer() {
     }
   }
   return (
-    <div className="explorer-app" ref={container}>
+    <div
+      className={
+        'explorer-app ' +
+        (l2View
+          ? 'l2-explorer ' + (l2DetailsOpen ? 'l2-details-open' : '')
+          : '')
+      }
+      ref={container}
+    >
       <header className="explorer-header">
         <Link href="/" className="brand">
           <Orbit size={25} />
@@ -317,6 +340,19 @@ export default function Explorer() {
                 onValueChange={setQuery}
                 placeholder="Search the universe…"
               />
+              <div className="l2-browser-entry">
+                <button
+                  aria-pressed={l2View}
+                  onClick={() => {
+                    setL2View(true);
+                    setMode('space');
+                    setObservatory(null);
+                    send({ type: 'object', object: PLANETS[3] });
+                  }}
+                >
+                  L2 observatories <small>JWST · Roman</small>
+                </button>
+              </div>
               <div className="browse-tabs">
                 <Tabs
                   value={category}
@@ -420,11 +456,23 @@ export default function Explorer() {
                   <PanelLeftOpen size={18} />
                 </button>
               )}
-              <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
+              <Tabs
+                value={l2View ? 'l2' : mode}
+                onValueChange={(v) => {
+                  if (v === 'l2') {
+                    setL2View(true);
+                    setMode('space');
+                  } else {
+                    setL2View(false);
+                    setMode(v as Mode);
+                  }
+                }}
+              >
                 <TabsList>
                   <TabsTrigger value="space">
                     <Orbit size={14} /> 3D universe
                   </TabsTrigger>
+                  <TabsTrigger value="l2">L2 observatories</TabsTrigger>
                   <TabsTrigger value="sky">
                     <Sparkles size={14} /> Earth sky
                   </TabsTrigger>
@@ -446,7 +494,27 @@ export default function Explorer() {
               <Maximize2 size={16} />
             </button>
           </div>
-          {data ? (
+          {l2View && (
+            <button
+              className="l2-detail-toggle"
+              aria-expanded={l2DetailsOpen}
+              onClick={() => setL2DetailsOpen((old) => !old)}
+            >
+              Mission details
+            </button>
+          )}
+          {l2View ? (
+            <L2Viewport
+              command={command}
+              selected={observatory}
+              onSelect={selectObservatory}
+              journeyProgress={journey?.progress}
+              locked={journey?.locked}
+              onReady={journey?.onReady}
+              labels={labels}
+              lines={lines}
+            />
+          ) : data ? (
             <SpaceViewport
               data={data}
               selected={selected}
@@ -479,11 +547,19 @@ export default function Explorer() {
                   ? 'STELLAR NEIGHBORHOOD'
                   : 'EXPLORING'}
             </span>
-            <h2>{mode === 'sky' ? 'Connect the stars.' : selected.name}</h2>
+            <h2>
+              {l2View
+                ? 'Beyond Earth: L2'
+                : mode === 'sky'
+                  ? 'Connect the stars.'
+                  : selected.name}
+            </h2>
             <p>
               {mode === 'sky'
                 ? 'Drag to look around · Scroll to magnify'
-                : selected.subtitle}
+                : l2View
+                  ? 'JWST and Roman · Illustrative halo paths'
+                  : selected.subtitle}
             </p>
           </div>
           <div className="zoom-controls">
@@ -664,154 +740,176 @@ export default function Explorer() {
         </main>
         {!compact && (
           <aside className="object-detail">
-            <div className="detail-top">
-              <span className="eyebrow">FIELD NOTES</span>
-              <button
-                className={saved ? 'saved' : ''}
-                onClick={toggleSave}
-                aria-label={saved ? 'Remove bookmark' : 'Bookmark object'}
-              >
-                {saved ? <Check size={18} /> : <Bookmark size={18} />}
-              </button>
-            </div>
-            <div className="detail-title">
-              <span className="type-chip">{selected.type}</span>
-              <h1>{selected.name}</h1>
-              <p>{selected.subtitle}</p>
-            </div>
-            <p className="object-description">{selected.description}</p>
-            {selected.star && cinematic && (
-              <div className="model-note">
-                <p>
-                  Artistic stellar surface · Color follows the catalog color
-                  index. Surface detail, rotation, and displayed radius are
-                  illustrative.
-                </p>
-              </div>
-            )}
-            <dl className="object-facts">
-              {selected.facts.map(([k, val]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{val}</dd>
-                </div>
-              ))}
-            </dl>
-            <button
-              className="visit-button"
-              onClick={() => {
-                if (selected.type === 'Constellation') {
-                  setMode('space');
-                  send({ type: 'depth', object: selected });
-                } else {
-                  setMode('space');
-                  send({ type: 'object', object: selected });
-                }
-              }}
-            >
-              <Focus size={16} />
-              {selected.type === 'Constellation'
-                ? 'Explore its stars in 3D'
-                : 'Fly to ' + selected.name}
-              <ArrowUpRight size={15} />
-            </button>
-            {selected.illustration && (
-              <div className="science-note">
-                <Info size={14} />
-                <p>{selected.illustration}</p>
-              </div>
-            )}
-            {selected.image && (
-              <figure className="observation-image">
-                <img
-                  src={selected.image}
-                  alt={
-                    selected.type === 'Black hole'
-                      ? 'Event Horizon Telescope reconstructed radio image of Sagittarius A*'
-                      : selected.name + ' observation'
-                  }
+            {l2View ? (
+              <>
+                <button
+                  className="l2-detail-close"
+                  aria-label="Close mission details"
+                  onClick={() => setL2DetailsOpen(false)}
+                >
+                  ✕
+                </button>
+                <L2Information
+                  selected={observatory}
+                  onSelect={selectObservatory}
                 />
-                <figcaption>
-                  <a
-                    href={selected.imageSource}
-                    target="_blank"
-                    rel="noreferrer"
+              </>
+            ) : (
+              <>
+                <div className="detail-top">
+                  <span className="eyebrow">FIELD NOTES</span>
+                  <button
+                    className={saved ? 'saved' : ''}
+                    onClick={toggleSave}
+                    aria-label={saved ? 'Remove bookmark' : 'Bookmark object'}
                   >
-                    {selected.imageCredit} <ArrowUpRight size={11} />
-                  </a>
-                </figcaption>
-              </figure>
-            )}
-            <a
-              className="source-link"
-              href={selected.source}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Read the source <ArrowUpRight size={14} />
-            </a>
-            <div className="view-options">
-              <span className="eyebrow">YOUR VIEW</span>
-              <label>
-                Cinematic view
-                <Switch
-                  checked={cinematic}
-                  onCheckedChange={setCinematic}
-                  aria-label="Cinematic view"
-                />
-              </label>
-              <small>
-                {cinematic
-                  ? 'Brighter starlight, enhanced planets, and an artistic Milky Way backdrop.'
-                  : 'Physical planet sizes, catalog stars, and natural shadow contrast.'}
-              </small>
-              <label>
-                Object labels{' '}
-                <Switch
-                  checked={labels}
-                  onCheckedChange={setLabels}
-                  aria-label="Show object labels"
-                />
-              </label>
-              <label>
-                {mode === 'sky' ? 'Constellation lines' : 'Orbital paths'}
-                <Switch
-                  checked={lines}
-                  onCheckedChange={setLines}
-                  aria-label="Show reference lines"
-                />
-              </label>
-              <label className="date-label">
-                Solar-system date (UTC)
-                <input
-                  type="date"
-                  aria-label="Solar-system date in UTC"
-                  min="1900-01-01"
-                  max="2100-12-31"
-                  value={date.toISOString().slice(0, 10)}
-                  onChange={(e) => {
-                    const d = new Date(e.target.value + 'T12:00:00Z');
-                    if (
-                      !isNaN(d.getTime()) &&
-                      d.getUTCFullYear() >= 1900 &&
-                      d.getUTCFullYear() <= 2100
-                    )
-                      setDate(d);
+                    {saved ? <Check size={18} /> : <Bookmark size={18} />}
+                  </button>
+                </div>
+                <div className="detail-title">
+                  <span className="type-chip">{selected.type}</span>
+                  <h1>{selected.name}</h1>
+                  <p>{selected.subtitle}</p>
+                </div>
+                <p className="object-description">{selected.description}</p>
+                {selected.star && cinematic && (
+                  <div className="model-note">
+                    <p>
+                      Artistic stellar surface · Color follows the catalog color
+                      index. Surface detail, rotation, and displayed radius are
+                      illustrative.
+                    </p>
+                  </div>
+                )}
+                <dl className="object-facts">
+                  {selected.facts.map(([k, val]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{val}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <button
+                  className="visit-button"
+                  onClick={() => {
+                    if (selected.type === 'Constellation') {
+                      setMode('space');
+                      send({ type: 'depth', object: selected });
+                    } else {
+                      setMode('space');
+                      send({ type: 'object', object: selected });
+                    }
                   }}
-                />
-              </label>
-              <small>
-                12:00 UTC when choosing a date. Stars remain at catalog epoch
-                J2000.
-              </small>
-            </div>
+                >
+                  <Focus size={16} />
+                  {selected.type === 'Constellation'
+                    ? 'Explore its stars in 3D'
+                    : 'Fly to ' + selected.name}
+                  <ArrowUpRight size={15} />
+                </button>
+                {selected.illustration && (
+                  <div className="science-note">
+                    <Info size={14} />
+                    <p>{selected.illustration}</p>
+                  </div>
+                )}
+                {selected.image && (
+                  <figure className="observation-image">
+                    <img
+                      src={selected.image}
+                      alt={
+                        selected.type === 'Black hole'
+                          ? 'Event Horizon Telescope reconstructed radio image of Sagittarius A*'
+                          : selected.name + ' observation'
+                      }
+                    />
+                    <figcaption>
+                      <a
+                        href={selected.imageSource}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {selected.imageCredit} <ArrowUpRight size={11} />
+                      </a>
+                    </figcaption>
+                  </figure>
+                )}
+                <a
+                  className="source-link"
+                  href={selected.source}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Read the source <ArrowUpRight size={14} />
+                </a>
+                <div className="view-options">
+                  <span className="eyebrow">YOUR VIEW</span>
+                  <label>
+                    Cinematic view
+                    <Switch
+                      checked={cinematic}
+                      onCheckedChange={setCinematic}
+                      aria-label="Cinematic view"
+                    />
+                  </label>
+                  <small>
+                    {cinematic
+                      ? 'Brighter starlight, enhanced planets, and an artistic Milky Way backdrop.'
+                      : 'Physical planet sizes, catalog stars, and natural shadow contrast.'}
+                  </small>
+                  <label>
+                    Object labels{' '}
+                    <Switch
+                      checked={labels}
+                      onCheckedChange={setLabels}
+                      aria-label="Show object labels"
+                    />
+                  </label>
+                  <label>
+                    {mode === 'sky' ? 'Constellation lines' : 'Orbital paths'}
+                    <Switch
+                      checked={lines}
+                      onCheckedChange={setLines}
+                      aria-label="Show reference lines"
+                    />
+                  </label>
+                  <label className="date-label">
+                    Solar-system date (UTC)
+                    <input
+                      type="date"
+                      aria-label="Solar-system date in UTC"
+                      min="1900-01-01"
+                      max="2100-12-31"
+                      value={date.toISOString().slice(0, 10)}
+                      onChange={(e) => {
+                        const d = new Date(e.target.value + 'T12:00:00Z');
+                        if (
+                          !isNaN(d.getTime()) &&
+                          d.getUTCFullYear() >= 1900 &&
+                          d.getUTCFullYear() <= 2100
+                        )
+                          setDate(d);
+                      }}
+                    />
+                  </label>
+                  <small>
+                    12:00 UTC when choosing a date. Stars remain at catalog
+                    epoch J2000.
+                  </small>
+                </div>
+              </>
+            )}
           </aside>
         )}
       </div>
       <div className="explorer-status">
         <span>
           <span className="status-dot" />{' '}
-          {mode === 'sky' ? 'EARTH-BASED SKY MAP' : '3D EXPLORER'}
+          {l2View
+            ? 'SUN–EARTH L2 · ILLUSTRATIVE'
+            : mode === 'sky'
+              ? 'EARTH-BASED SKY MAP'
+              : '3D EXPLORER'}
         </span>
         <span>Drag to rotate · Scroll to zoom · WASD to travel</span>
         <Link href="/science">

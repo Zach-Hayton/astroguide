@@ -103,3 +103,36 @@ asset load leaves Earth available, and inspection Retry also retries the orbit m
 
 Hubble facts are approximate educational figures, not live telemetry. Altitude
 changes with orbital decay; the panel links NASA's Hubble observatory overview.
+
+## L2 observatories and landing zoom
+
+`jwst.glb` is the supplied `jwst_james_webb_space_telescope.glb`, unchanged
+(7,026,368 bytes). Embedded metadata identifies **JWST (james webb space telescope)**
+by **Paul (Sketchfab)**, CC BY 4.0:
+https://sketchfab.com/3d-models/jwst-james-webb-space-telescope-6c92c08a672640afb58ee44d248fd0fe
+The mission panel provides creator, source, and license links.
+
+`roman.glb` is the supplied `Nancy Grace Roman Space Telescope (A).glb`, unchanged
+(2,672,000 bytes). The file embeds no author or license metadata; the UI identifies
+it as user-supplied. It requires Draco compression decoding. The local glTF decoder
+and WASM wrapper in `draco/` come from the installed Three.js distribution; Draco
+uses Apache 2.0, included in that directory. No external decoder CDN is required.
+
+`lib/astro/l2.ts` defines an educational Earth-relative frame: Sun at 149.5978707
+million km, L2 at 1.5 million km outward from Earth, and separate non-planar halo-like
+curves for Webb and Roman. A common rotating frame keeps the Sun/Earth/L2 geometry
+in sync: one displayed year takes 900 seconds and a halo cycle takes 450 seconds.
+Roman is explicitly a planned orbit. These curve coefficients/phases are design
+approximations, not orbital elements, ephemerides, or numerical halo propagation.
+Centers share a distance scale; spacecraft display sizes are exaggerated. The
+camera follows Earth; the apparent Sun movement is relative to that moving origin.
+Reduced-motion preferences pause the simulation; the Pause button also freezes it.
+
+The home-page Ctrl+wheel and +/- journey blends Earth views into the existing
+Explorer, with an L2 observatories mode and locally loaded model assets. Native
+`inert` prevents pointer and keyboard activation of landing/Explorer controls at
+intermediate zoom values. Keyboard +/- and Ctrl+wheel can still reverse the
+transition; Escape returns to the landing page. The detailed ISS/Hubble dialog
+retains its own controls. Existing links to specific Explorer objects retain their
+normal navigation. The hidden landing canvas stops continuous rendering at the
+Explorer endpoint, and the L2 canvas is unmounted when returning home.
