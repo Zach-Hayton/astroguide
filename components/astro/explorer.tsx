@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   ArrowLeft,
+    Camera,
   Orbit,
   Sparkles,
   Globe2,
