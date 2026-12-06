@@ -2157,7 +2157,10 @@ select:focus-visible {
   font-size: 12px;
   cursor: pointer;
 }
-.iss-inspect-trigger:hover { border-color: #a9dfff; }
+.iss-inspect-trigger:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
 .iss-inspect-trigger:focus-visible, .iss-focus button:focus-visible, .iss-focus a:focus-visible {
   outline: 2px solid #a9dfff;
   outline-offset: 4px;
