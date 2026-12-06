@@ -2292,11 +2292,9 @@ select:focus-visible {
 .l2-information dt { color: #7da5b9; font-size: 10px; }
 .l2-information dd { margin: 0 0 10px; color: #dce9ee; }
 .l2-mission-buttons { display: grid; gap: 8px; margin: 20px 0; }
-.l2-mission-buttons button, .l2-browser-entry button { padding: 12px; text-align: left; border: 1px solid #355164; border-radius: 5px; color: #d6e8ed; cursor: pointer; }
-.l2-mission-buttons button[aria-pressed='true'], .l2-browser-entry button[aria-pressed='true'] { background: #173344; border-color: #8dc8d5; }
-.l2-mission-buttons small, .l2-browser-entry small { display: block; margin-top: 3px; font-size: 10px; color: #90aebb; }
-.l2-browser-entry { padding: 0 14px 14px; }
-.l2-browser-entry button { width: 100%; }
+.l2-mission-buttons button { padding: 12px; text-align: left; border: 1px solid #355164; border-radius: 5px; color: #d6e8ed; cursor: pointer; }
+.l2-mission-buttons button[aria-pressed='true'] { background: #173344; border-color: #8dc8d5; }
+.l2-mission-buttons small { display: block; margin-top: 3px; font-size: 10px; color: #90aebb; }
 .l2-explorer .scene-bottom { display: none; }
 @media (max-width: 700px) { .journey-zoom { left: 10px; bottom: 8px; } .journey-zoom span { max-width: 220px; font-size: 10px; } .l2-simulation-note { left: 8px; bottom: 70px; padding: 8px; font-size: 9px; } .l2-simulation-note span { max-width: 210px; } }
 .l2-detail-toggle, .l2-detail-close { display: none; }

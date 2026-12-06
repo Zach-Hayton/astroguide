@@ -234,6 +234,18 @@ export default function Explorer({
       )
       .slice(0, query ? 70 : 100);
   }, [data, category, query]);
+  const searchTerm = query.trim().toLowerCase();
+  const showL2Destination = searchTerm
+    ? 'sun–earth lagrange point 2 l2 jwst james webb ngrst nancy grace roman space telescope'.includes(
+        searchTerm,
+      )
+    : category === 'solar';
+  function focusL2() {
+    setMode('space');
+    setL2View(true);
+    setObservatory(null);
+    send({ type: 'object', object: PLANETS[3] });
+  }
   const lightObjects = useMemo(
     () => [
       ...PLANETS,
@@ -275,6 +287,7 @@ export default function Explorer({
   }, [elapsed, travel, running]);
   const light: LightState = lightOpen ? { ...lightPath, progress } : null;
   function frameLight() {
+    setL2View(false);
     setMode('space');
     send({ type: 'light', ...lightPath });
   }
@@ -340,19 +353,6 @@ export default function Explorer({
                 onValueChange={setQuery}
                 placeholder="Search the universe…"
               />
-              <div className="l2-browser-entry">
-                <button
-                  aria-pressed={l2View}
-                  onClick={() => {
-                    setL2View(true);
-                    setMode('space');
-                    setObservatory(null);
-                    send({ type: 'object', object: PLANETS[3] });
-                  }}
-                >
-                  L2 observatories <small>JWST · Roman</small>
-                </button>
-              </div>
               <div className="browse-tabs">
                 <Tabs
                   value={category}
@@ -379,18 +379,34 @@ export default function Explorer({
                       : category === 'constellations'
                         ? 'CONSTELLATIONS'
                         : 'BEYOND THE SOLAR SYSTEM'}
-                <span>{options.length}</span>
+                <span>{options.length + Number(showL2Destination)}</span>
               </div>
               <CommandList className="object-list">
                 <CommandEmpty>
                   No objects found. Try “Orion”, “Sirius”, or “black hole”.
                 </CommandEmpty>
                 <CommandGroup>
+                  {showL2Destination && (
+                    <CommandItem
+                      className={'object-item ' + (l2View ? 'is-selected' : '')}
+                      value="lagrange-point-2"
+                      onSelect={focusL2}
+                    >
+                      <span className="object-symbol">
+                        <Orbit size={18} />
+                      </span>
+                      <div>
+                        <strong>Lagrange Point 2</strong>
+                        <span>JWST · Roman</span>
+                      </div>
+                      {l2View && <span className="selection-dash" />}
+                    </CommandItem>
+                  )}
                   {options.map((o) => (
                     <CommandItem
                       className={
                         'object-item ' +
-                        (selected.id === o.id ? 'is-selected' : '')
+                        (!l2View && selected.id === o.id ? 'is-selected' : '')
                       }
                       key={o.id}
                       value={o.id}
@@ -422,7 +438,7 @@ export default function Explorer({
                             : ''}
                         </span>
                       </div>
-                      {selected.id === o.id && (
+                      {!l2View && selected.id === o.id && (
                         <span className="selection-dash" />
                       )}
                     </CommandItem>
@@ -457,22 +473,16 @@ export default function Explorer({
                 </button>
               )}
               <Tabs
-                value={l2View ? 'l2' : mode}
+                value={mode}
                 onValueChange={(v) => {
-                  if (v === 'l2') {
-                    setL2View(true);
-                    setMode('space');
-                  } else {
-                    setL2View(false);
-                    setMode(v as Mode);
-                  }
+                  setL2View(false);
+                  setMode(v as Mode);
                 }}
               >
                 <TabsList>
                   <TabsTrigger value="space">
                     <Orbit size={14} /> 3D universe
                   </TabsTrigger>
-                  <TabsTrigger value="l2">L2 observatories</TabsTrigger>
                   <TabsTrigger value="sky">
                     <Sparkles size={14} /> Earth sky
                   </TabsTrigger>
@@ -549,7 +559,7 @@ export default function Explorer({
             </span>
             <h2>
               {l2View
-                ? 'Beyond Earth: L2'
+                ? 'Lagrange Point 2'
                 : mode === 'sky'
                   ? 'Connect the stars.'
                   : selected.name}
@@ -586,6 +596,7 @@ export default function Explorer({
               aria-label="See entire solar system"
               onClick={() => {
                 setMode('space');
+                setL2View(false);
                 send({ type: 'overview' });
               }}
             >
