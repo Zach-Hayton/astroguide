@@ -176,6 +176,14 @@ export default function SpaceViewport(props: Props) {
     const orbitGroup = new T.Group();
     scene.add(orbitGroup);
     let orbitRecords: { line: T.Line; coords: Vec3[]; parent?: string }[] = [];
+    // Put the annual seam on the far side of the Sun. Smaller time steps
+    // around the observation date preserve the local tangent at Earth.
+    const earthOrbitAt = (earth: SpaceObject, date: Date) =>
+      Array.from({ length: 180 }, (_, i) => {
+        const u = (i - 90) / 90;
+        const days = 0.5 * earth.periodDays! * u * Math.abs(u);
+        return position(earth, new Date(date.getTime() + days * 86400000));
+      });
     const buildOrbits = (date: Date) => {
       orbitRecords.forEach((r) => {
         r.line.geometry.dispose();
@@ -185,23 +193,27 @@ export default function SpaceViewport(props: Props) {
       orbitRecords = [];
       for (const o of PLANETS) {
         if (!o.periodDays) continue;
-        const coords = Array.from({ length: 181 }, (_, i) => {
-          const when = new Date(
-            date.getTime() + (o.periodDays! * 86400000 * i) / 180,
-          );
-          const p = position(o, when);
-          if (o.id === 'moon') {
-            const e = position(startObj, when);
-            return p.map((x, k) => x - e[k]) as Vec3;
-          }
-          return p;
-        });
+        const coords =
+          o.id === 'earth'
+            ? earthOrbitAt(o, date)
+            : Array.from({ length: 181 }, (_, i) => {
+                const when = new Date(
+                  date.getTime() + (o.periodDays! * 86400000 * i) / 180,
+                );
+                const p = position(o, when);
+                if (o.id === 'moon') {
+                  const e = position(startObj, when);
+                  return p.map((x, k) => x - e[k]) as Vec3;
+                }
+                return p;
+              });
         const geometry = new T.BufferGeometry();
         geometry.setAttribute(
           'position',
           new T.Float32BufferAttribute(new Float32Array(coords.length * 3), 3),
         );
-        const line = new T.Line(
+        const OrbitLine = o.id === 'earth' ? T.LineLoop : T.Line;
+        const line = new OrbitLine(
           geometry,
           new T.LineBasicMaterial({
             color: o.id === 'earth' ? '#4d9491' : '#385169',
@@ -210,6 +222,7 @@ export default function SpaceViewport(props: Props) {
             depthWrite: false,
           }),
         );
+        line.name = o.id;
         orbitGroup.add(line);
         orbitRecords.push({
           line,
@@ -668,6 +681,11 @@ export default function SpaceViewport(props: Props) {
         if (Math.abs(lastDate - lastOrbitDate) > 86400000 * 30) {
           buildOrbits(p.date);
           lastOrbitDate = lastDate;
+        } else {
+          const guide = orbitRecords.find(
+            (record) => record.line.name === 'earth',
+          );
+          if (guide) guide.coords = earthOrbitAt(startObj, p.date);
         }
       }
       if (p.mode !== lastMode) {

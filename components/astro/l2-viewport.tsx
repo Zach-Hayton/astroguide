@@ -252,8 +252,10 @@ function Scene({
   );
   const earthOrbit = useMemo(
     () =>
-      Array.from({ length: 257 }, (_, i) => {
-        const t = (i / 256) * Math.PI * 2;
+      Array.from({ length: 256 }, (_, i) => {
+        // Concentrate vertices at Earth while keeping a closed solar orbit.
+        const u = (i - 128) / 128;
+        const t = Math.PI * u * Math.abs(u);
         return new Vector3(
           -EARTH_SUN_MKM + Math.cos(t) * EARTH_SUN_MKM,
           0,
