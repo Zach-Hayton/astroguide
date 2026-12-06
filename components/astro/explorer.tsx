@@ -131,6 +131,7 @@ export default function Explorer() {
     [compact, setCompact] = useState(false),
     [storageError, setStorageError] = useState('');
   const [lightOpen, setLightOpen] = useState(false),
+      [imageOpen, setImageOpen] = useState(false),
     [fromId, setFromId] = useState('sun'),
     [toId, setToId] = useState('earth'),
     [speed, setSpeed] = useState(1),
