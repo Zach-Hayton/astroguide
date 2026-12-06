@@ -366,7 +366,7 @@ function Scene({
           />
         )}
         <mesh position={[L2_DISTANCE_MKM, 0, 0]}>
-          <sphereGeometry args={[0.012, 12, 12]} />
+          <sphereGeometry args={[0.0036, 12, 12]} />
           <meshBasicMaterial color="#aab9c7" />
         </mesh>
         {labels && (
@@ -375,7 +375,7 @@ function Scene({
             center
             zIndexRange={[2, 0]}
           >
-            <span className="l2-earth-label">Sun–Earth L2</span>
+            <span className="l2-earth-label">Lagrange Point 2</span>
           </Html>
         )}
         {labels && (
