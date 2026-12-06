@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   ArrowLeft,
+    Camera,
   Orbit,
   Sparkles,
   Globe2,
@@ -130,12 +131,28 @@ export default function Explorer() {
     [compact, setCompact] = useState(false),
     [storageError, setStorageError] = useState('');
   const [lightOpen, setLightOpen] = useState(false),
+      [imageOpen, setImageOpen] = useState(false),
+      [selectedImage, setSelectedImage] = useState<File | null>(null),
+      [candidateId, setCandidateId] = useState(''),
     [fromId, setFromId] = useState('sun'),
     [toId, setToId] = useState('earth'),
     [speed, setSpeed] = useState(1),
     [elapsed, setElapsed] = useState(0),
     [running, setRunning] = useState(false);
   const container = useRef<HTMLDivElement>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState('');
+
+  useEffect(() => {
+    if (!selectedImage) {
+      setImagePreviewUrl('');
+      return;
+    }
+
+    const url = URL.createObjectURL(selectedImage);
+    setImagePreviewUrl(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [selectedImage]);
   const serial = useRef(1);
   const send = (cmd: Omit<ViewCommand, 'serial'>) =>
     setCommand({ ...cmd, serial: serial.current++ });
@@ -230,6 +247,14 @@ export default function Explorer() {
     ],
     [data],
   );
+  const imageCandidates = useMemo(() => {
+    if (!data) return [];
+    return [
+      ...PLANETS,
+      ...DEEP,
+      ...data.stars.filter((star) => star.named).map(starObject),
+    ];
+  }, [data]);
   const from = lightObjects.find((o) => o.id === fromId) || PLANETS[0],
     to = lightObjects.find((o) => o.id === toId) || PLANETS[3];
   const lightPath = useMemo(
@@ -290,6 +315,13 @@ export default function Explorer() {
           <Link href="/catalog">
             <Bookmark size={15} /> My catalog
           </Link>
+          <button
+              onClick={() => setImageOpen(true)}
+              aria-label="Identify an object from a photo"
+          >
+            <Camera size={18} />
+            Identify from photo
+          </button>
           <button
             onClick={() => setHelp(true)}
             aria-label="Explorer controls and scientific notes"
@@ -868,6 +900,86 @@ export default function Explorer() {
           <Link className="source-link" href="/science">
             Read all model notes <ArrowUpRight size={14} />
           </Link>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+          open={imageOpen}
+          onOpenChange={(open) => {
+            setImageOpen(open);
+            if (!open) {
+              setSelectedImage(null);
+              setCandidateId('');
+            }
+          }}
+      >
+        <DialogContent className="help-dialog">
+          <DialogTitle>Identify an object from a photo</DialogTitle>
+          <DialogDescription>
+            Upload a photo of the night sky to explore possible celestial objects.
+          </DialogDescription>
+          <div className="image-upload">
+            <label htmlFor="sky-image">
+              Choose a sky photo
+            </label>
+            <input
+                id="sky-image"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(event) =>
+                    setSelectedImage(event.target.files?.[0] ?? null)
+                }
+            />
+          </div>
+          {selectedImage && (
+              <div className="image-preview">
+                <img
+                    src={imagePreviewUrl}
+                    alt="Selected night sky"
+                />
+                <p>{selectedImage.name}</p>
+              </div>
+          )}
+          {selectedImage && (
+              <div className="image-candidates">
+                <p>
+                  Photo selected. Browse AstroGuide's catalog to choose an object
+                  you think appears in your image.
+                </p>
+
+                <select
+                    value={candidateId}
+                    onChange={(event) => setCandidateId(event.target.value)}
+                >
+                  <option value="">Choose a catalog object</option>
+                  {imageCandidates.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {candidate.name} ({candidate.type})
+                      </option>
+                  ))}
+                </select>
+
+                <p className="catalog-note">
+                  These are catalog suggestions, not automatic image identifications.
+                </p>
+              </div>
+          )}
+          {selectedImage && candidateId && (
+              <button
+                  onClick={() => {
+                    const candidate = imageCandidates.find(
+                        (object) => object.id === candidateId,
+                    );
+                    if (candidate) {
+                      void choose(candidate);
+                      setImageOpen(false);
+                      setCandidateId('');
+                    }
+                  }}
+              >
+                Confirm object
+              </button>
+          )}
         </DialogContent>
       </Dialog>
     </div>
