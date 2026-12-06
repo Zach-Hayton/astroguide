@@ -19,6 +19,8 @@ import {
 import * as THREE from 'three';
 import { equatorial, starColor, type SkyFeature } from '@/lib/astro/data';
 import HeroISS from './hero-iss';
+import { useLandingJourney } from './landing-journey';
+import { journeyDistance, EARTH_RADIUS_MKM, smooth } from '@/lib/astro/l2';
 import { inspectionTargets, type InspectionTarget } from './inspection-targets';
 const ISSFocus = lazy(() => import('./iss-focus'));
 // An asset failure must not take down Earth or the inspection/retry controls.
@@ -43,6 +45,7 @@ function Earth({
   modelAttempt: number;
   onInspect: () => void;
 }) {
+  const { progress } = useLandingJourney();
   const globe = useRef<THREE.Group>(null);
   // Track only user rotation and its momentum; idle spin stays independent.
   const dragRotation = useRef(new THREE.Euler());
@@ -96,7 +99,14 @@ function Earth({
     velocity.current.multiplyScalar(decay);
   });
   return (
-    <group position={[1.85, -0.18, 0]} rotation={[0.05, 0, -0.16]}>
+    <group
+      position={[
+        1.85 * (1 - smooth(progress / 0.18)),
+        -0.18 * (1 - smooth(progress / 0.18)),
+        0,
+      ]}
+      rotation={[0.05, 0, -0.16]}
+    >
       <group ref={globe} rotation={[0, -1.9, 0]}>
         <mesh
           onPointerDown={(event) => {
@@ -210,8 +220,17 @@ function RealStars({ stars }: { stars: SkyFeature[] }) {
     </points>
   );
 }
+function JourneyCamera() {
+  const { progress } = useLandingJourney();
+  useFrame(({ camera }) => {
+    camera.position.z = (journeyDistance(progress) * 2.42) / EARTH_RADIUS_MKM;
+    camera.updateMatrixWorld();
+  });
+  return null;
+}
 const subscribeToHydration = () => () => {};
 export default function HeroEarth() {
+  const { progress } = useLandingJourney();
   const ready = useSyncExternalStore(
     subscribeToHydration,
     () => true,
@@ -235,10 +254,12 @@ export default function HeroEarth() {
     >
       {ready && (
         <Canvas
+          frameloop={progress === 1 ? 'demand' : 'always'}
           dpr={[1, 1.75]}
           camera={{ position: [0, 0, 8.2], fov: 42, near: 0.1, far: 200 }}
           gl={{ alpha: true, antialias: true }}
         >
+          <JourneyCamera />
           <ambientLight intensity={0.12} />
           <directionalLight
             position={[-4, 3, 6]}
