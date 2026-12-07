@@ -78,6 +78,12 @@ async function rssResults(
       const url = sourceUrl(text(entry, 'link'), domain);
       const title = plainText(text(entry, 'title'));
       if (!url || !title) return [];
+      const enclosure = entry.getElementsByTagName('enclosure')[0];
+      const stream =
+        domain === 'eso.org' &&
+        enclosure?.getAttribute('type')?.startsWith('video/')
+          ? sourceUrl(enclosure.getAttribute('url') ?? '', 'eso.org')
+          : undefined;
       const author =
         text(entry, 'creator', 'http://purl.org/dc/elements/1.1/') ||
         text(entry, 'itunes:author');
@@ -90,6 +96,7 @@ async function rssResults(
           date: dateOnly(text(entry, 'pubDate')),
           authors: [author || venue],
           summary: plainText(text(entry, 'description')),
+          video: stream ? { kind: 'stream', url: stream } : undefined,
           keywords: Array.from(
             entry.getElementsByTagName('category'),
             (category) => category.textContent ?? '',
@@ -136,6 +143,7 @@ async function nasaVideos(
           encodeURIComponent(entry.nasa_id),
         title: entry.title,
         venue: 'NASA Video',
+        video: { kind: 'nasa', id: entry.nasa_id },
         type: 'videos',
         authors: [entry.secondary_creator || 'NASA'],
         date: dateOnly(entry.date_created ?? ''),
@@ -173,6 +181,10 @@ async function youtubeVideos(
           url: 'https://www.youtube.com/watch?v=' + videoId,
           title,
           venue: channel.name,
+          video: {
+            kind: 'youtube',
+            url: 'https://www.youtube-nocookie.com/embed/' + videoId,
+          },
           type: 'videos',
           authors: [channel.name],
           date: dateOnly(text(entry, 'published', atom)),

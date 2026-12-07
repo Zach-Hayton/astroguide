@@ -2752,3 +2752,14 @@ select:focus-visible {
   background: #0b1521;
   color: #e7edf4;
 }
+
+.research-video {
+  display: block;
+  width: min(100%, 480px);
+  aspect-ratio: 16 / 9;
+  max-height: 45dvh;
+  margin: 0 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #000;
+}

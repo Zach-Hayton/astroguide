@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Search, X } from 'lucide-react';
 import { findMedia } from '@/lib/astro/media-search';
+import ResearchVideoPlayer from './research-video-player';
 import {
   catalogOverview,
   findPapers,
@@ -265,6 +266,7 @@ export default function SearchResults({ query }: { query: string }) {
       )}
       <dialog
         ref={reader}
+        onClose={() => setSelectedPaper(undefined)}
         className="research-reader"
         aria-labelledby="research-reader-title"
       >
@@ -325,11 +327,26 @@ export default function SearchResults({ query }: { query: string }) {
               </header>
               <section
                 className="research-reader-body"
-                aria-labelledby="research-abstract-title"
+                aria-label={
+                  selectedPaper.type === 'videos'
+                    ? 'Video and description'
+                    : undefined
+                }
+                aria-labelledby={
+                  selectedPaper.type === 'videos'
+                    ? undefined
+                    : 'research-abstract-title'
+                }
                 // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The scrollable abstract needs keyboard focus.
                 tabIndex={0}
                 key={selectedPaper.url}
               >
+                {selectedPaper.video && (
+                  <ResearchVideoPlayer
+                    video={selectedPaper.video}
+                    title={selectedPaper.title}
+                  />
+                )}
                 <h3 id="research-abstract-title">
                   {selectedPaper.type === 'videos' ||
                   selectedPaper.type === 'newspapers'

@@ -184,6 +184,10 @@ export async function topicOverview(
   };
 }
 
+export type ResearchVideo =
+  | { kind: 'stream' | 'youtube'; url: string }
+  | { kind: 'nasa'; id: string };
+
 export type ResearchResult = {
   url: string;
   title: string;
@@ -195,6 +199,7 @@ export type ResearchResult = {
   doi?: string;
   preprintUrl?: string;
   citations?: number;
+  video?: ResearchVideo;
 };
 
 async function arxivPapers(
