@@ -14,32 +14,22 @@ export default function L2Information({
 }) {
   return (
     <div className="l2-information">
+      <h2>Observatories at L2</h2>
+      <p>
+        Sun–Earth L2 is about 1.5 million kilometers beyond Earth, away from the
+        Sun. Webb and Roman trace different three-dimensional halo paths around
+        the L2 region as it moves around the Sun with Earth.
+      </p>
       <Tabs
-        value={selected ?? 'overview'}
+        value={selected}
         onValueChange={(value) =>
           onSelect(value === 'jwst' || value === 'roman' ? value : null)
         }
       >
-        <TabsList
-          className="l2-mission-tabs"
-          aria-label="Lagrange Point 2 information"
-        >
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsList className="l2-mission-tabs" aria-label="L2 observatory">
           <TabsTrigger value="jwst">JWST</TabsTrigger>
           <TabsTrigger value="roman">NGRST</TabsTrigger>
         </TabsList>
-        <TabsContent value="overview">
-          <h2>Observatories at L2</h2>
-          <p>
-            Sun–Earth L2 is about 1.5 million kilometers beyond Earth, away from
-            the Sun. Webb and Roman trace different three-dimensional halo paths
-            around the L2 region as it moves around the Sun with Earth.
-          </p>
-          <p>
-            The orbit paths and spacecraft positions are illustrative.
-            Spacecraft sizes are exaggerated for visibility.
-          </p>
-        </TabsContent>
         {missions.map((id) => {
           const mission = observatories[id];
           return (
