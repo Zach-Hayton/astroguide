@@ -2605,11 +2605,36 @@ select:focus-visible {
   }
 }
 
+.research-paper-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Keep the original title width for card sizing. */
+.research-paper-title > span,
+.research-paper-title > a {
+  grid-area: 1 / 1;
+}
+
+.research-paper-title > span {
+  visibility: hidden;
+}
+
+.research-paper-title > a {
+  contain: inline-size;
+  font-size: 1.2em;
+}
+
+.research-paper-title > a:hover,
+.research-paper-title > a:focus-visible {
+  text-decoration: underline;
+}
+
 .research-paper-preview {
   contain: inline-size;
   overflow: hidden;
   color: #b8c7d4;
-  font-size: 0.875em;
+  font-size: 1em;
   font-weight: 400;
   line-height: 1.5;
   white-space: pre-line;
@@ -2633,13 +2658,6 @@ select:focus-visible {
 
 .research-paper-details > p:first-child {
   white-space: pre-line;
-}
-
-.research-article-link {
-  display: inline-block;
-  margin-top: 10px;
-  color: #a7dfce;
-  text-decoration: underline;
 }
 
 .research-filters {

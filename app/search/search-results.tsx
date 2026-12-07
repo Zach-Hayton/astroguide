@@ -209,7 +209,12 @@ export default function SearchResults({ query }: { query: string }) {
                   <li key={paper.url}>
                     <details>
                       <summary>
-                        <span>{paper.title}</span>
+                        <span className="research-paper-title">
+                          <span aria-hidden="true">{paper.title}</span>
+                          <a href={paper.url} target="_blank" rel="noreferrer">
+                            {paper.title}
+                          </a>
+                        </span>
                         <span
                           className="research-paper-preview"
                           aria-hidden="true"
@@ -258,14 +263,6 @@ export default function SearchResults({ query }: { query: string }) {
                         {paper.authors.length > 0 && (
                           <p>{paper.authors.join(', ')}</p>
                         )}
-                        <a
-                          className="research-article-link"
-                          href={paper.url}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Open article <ArrowUpRight size={14} />
-                        </a>
                       </div>
                     </details>
                   </li>
