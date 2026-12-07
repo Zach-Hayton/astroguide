@@ -2953,12 +2953,16 @@ select:focus-visible {
 .calculator-content {
   max-width: 850px;
   margin: 30px auto;
+  text-align: center;
 }
 
 .calculator-modes {
   display: flex;
   gap: 12px;
   margin-bottom: 30px;
+  justify-content: center;
+  border: 0;
+  padding: 0;
 }
 
 .calculator-modes button {
@@ -2982,15 +2986,17 @@ select:focus-visible {
 
 .calculator-content label {
   display: block;
-  margin-top: 18px;
-  margin-bottom: 6px;
+  margin: 18px auto 6px;
+  width: min(100%, 350px);
+  text-align: left;
 }
 
 .calculator-content input,
 .calculator-content select {
   display: block;
+  width: min(100%, 350px);
   padding: 10px;
-  margin-bottom: 12px;
+  margin: 0 auto 12px;
   background: #0c1722;
   color: #d9e7ef;
   border: 1px solid #294052;
@@ -2998,8 +3004,7 @@ select:focus-visible {
 }
 
 .calculator-content input {
-  width: 100%;
-  max-width: 350px;
+  text-align: left;
 }
 
 .calculator-content button {
@@ -3024,42 +3029,14 @@ select:focus-visible {
   width: 100%;
   max-width: 615px;
   padding: 15px;
-  margin-top: 15px;
+  margin: 15px auto 0;
+  display: grid;
+  gap: 6px;
+  text-align: left;
   background: #0c1722;
   color: #d9e7ef;
   border: 1px solid #294052;
   border-radius: 5px;
-}
-
-.calculator-content {
-  text-align: center;
-}
-
-.calculator-modes {
-  justify-content: center;
-}
-
-.calculator-content label {
-  text-align: left;
-  width: 350px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.calculator-content input,
-.calculator-content select {
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.calculator-content input {
-  text-align: left;
-}
-
-.calculator-result {
-  margin-left: auto;
-  margin-right: auto;
-  text-align: left;
 }
 
 .calculator-page .catalog-intro {
@@ -3073,3 +3050,56 @@ select:focus-visible {
 }
 
 
+.calculator-formula {
+  color: #b4e7df;
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+
+.calculator-note {
+  max-width: 540px;
+  margin: 12px auto;
+  color: #a9bdca;
+  font-size: 0.875rem;
+}
+
+.calculator-content .calculator-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calculator-content .calculator-option input {
+  width: auto;
+  margin: 0;
+}
+
+.calculator-field small {
+  display: block;
+  margin-top: -6px;
+  color: #a9bdca;
+}
+
+.calculator-result strong {
+  color: #b4e7df;
+  margin-left: 0.4em;
+}
+
+.calculator-result.calculator-error {
+  border-color: #9a625d;
+  color: #ffc9bc;
+}
+
+.calculator-sources {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  list-style: none;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.calculator-sources a {
+  text-decoration: underline;
+}

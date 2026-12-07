@@ -112,3 +112,76 @@ export function calculateBodyProperty(input: BodyCalculation): number {
       );
   }
 }
+
+export const GRAVITATIONAL_CONSTANT = 6.6743e-11; // m³ kg⁻¹ s⁻²
+export const LIGHT_SPEED_M_S = 299_792_458;
+
+export type AstrophysicsCalculation =
+  | {
+      equation: 'hydrostatic';
+      massKg: number;
+      radiusM: number;
+      densityKgM3: number;
+      shellThicknessM?: number;
+    }
+  | { equation: 'eddington'; massKg: number; opacityM2Kg: number }
+  | { equation: 'freefall'; densityKgM3: number };
+
+export type ScientificResult = { label: string; value: number; unit: string };
+
+export function calculateAstrophysics(
+  input: AstrophysicsCalculation,
+): ScientificResult[] {
+  const G = GRAVITATIONAL_CONSTANT;
+  switch (input.equation) {
+    case 'hydrostatic': {
+      const radiusSquared = positive(input.radiusM) ** 2;
+      const density = positive(input.densityKgM3);
+      const pressureGradient = finiteResult(
+        -G * (positive(input.massKg) / radiusSquared) * density,
+      );
+      const massGradient = finiteResult(4 * Math.PI * radiusSquared * density);
+      const results = [
+        { label: 'Pressure gradient', value: pressureGradient, unit: 'Pa/m' },
+        { label: 'Mass gradient', value: massGradient, unit: 'kg/m' },
+      ];
+      if (input.shellThicknessM !== undefined) {
+        const thickness = positive(input.shellThicknessM);
+        results.push(
+          {
+            label: 'Pressure change across shell (approx.)',
+            value: finiteResult(pressureGradient * thickness),
+            unit: 'Pa',
+          },
+          {
+            label: 'Shell mass (approx.)',
+            value: finiteResult(massGradient * thickness),
+            unit: 'kg',
+          },
+        );
+      }
+      return results;
+    }
+    case 'eddington':
+      return [
+        {
+          label: 'Eddington luminosity',
+          value: finiteResult(
+            (4 * Math.PI * G * LIGHT_SPEED_M_S * positive(input.massKg)) /
+              positive(input.opacityM2Kg),
+          ),
+          unit: 'W',
+        },
+      ];
+    case 'freefall':
+      return [
+        {
+          label: 'Free-fall time',
+          value: finiteResult(
+            Math.sqrt((3 * Math.PI) / (32 * G * positive(input.densityKgM3))),
+          ),
+          unit: 's',
+        },
+      ];
+  }
+}
