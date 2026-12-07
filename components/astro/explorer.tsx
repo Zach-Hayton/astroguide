@@ -70,7 +70,7 @@ import {
 } from '@/lib/astro/data';
 import { discover, readCatalog, updateDiscovery } from '@/lib/astro/catalog';
 import type { ViewCommand, LightState } from './space-viewport';
-import L2Viewport, { L2Information } from './l2-viewport';
+import L2Information from './l2-information';
 import type { ObservatoryId } from '@/lib/astro/l2';
 const SpaceViewport = dynamic(() => import('./space-viewport'), {
   ssr: false,
@@ -116,13 +116,8 @@ export default function Explorer({
 }: {
   journey?: { progress: number; locked: boolean; onReady: () => void };
 }) {
-  const [l2DetailsOpen, setL2DetailsOpen] = useState(false);
-  const [l2View, setL2View] = useState(!!journey);
+  const [l2PanelOpen, setL2PanelOpen] = useState(false);
   const [observatory, setObservatory] = useState<ObservatoryId | null>(null);
-  const selectObservatory = (id: ObservatoryId) => {
-    setObservatory(id);
-    setL2DetailsOpen(true);
-  };
   const [data, setData] = useState<Dataset | null>(null),
     [error, setError] = useState(''),
     [selected, setSelected] = useState<SpaceObject>(PLANETS[3]),
@@ -182,14 +177,15 @@ export default function Explorer({
           resolveObject(url.searchParams.get('object') || 'earth', d) ||
           PLANETS[3];
         setSelected(obj);
-        if (url.searchParams.get('view') === 'l2') setL2View(true);
+        const isL2Link = url.searchParams.get('view') === 'l2';
+        if (isL2Link) setL2PanelOpen(true);
         if (url.searchParams.get('view') === 'sky') {
           setMode('sky');
           setCategory('constellations');
         } else if (obj.distanceLy) {
           setCategory('deep');
         }
-        send({ type: 'object', object: obj });
+        send(isL2Link ? { type: 'l2' } : { type: 'object', object: obj });
         if (url.searchParams.has('light')) setLightOpen(true);
         try {
           await discover(obj.id, obj.name, obj.type);
@@ -200,17 +196,20 @@ export default function Explorer({
           );
         }
       })
-      .catch(() =>
+      .catch(() => {
+        if (cancelled) return;
         setError(
           'We couldn’t load the astronomy catalog. Please reload to try again.',
-        ),
-      );
+        );
+        journey?.onReady();
+      });
     return () => {
       cancelled = true;
     };
   }, []);
   async function choose(o: SpaceObject) {
-    setL2View(false);
+    setL2PanelOpen(false);
+    setObservatory(null);
     setSelected(o);
     if (o.type === 'Constellation') setMode('sky');
     else if (mode === 'sky' && o.body) setMode('space');
@@ -257,11 +256,15 @@ export default function Explorer({
         searchTerm,
       )
     : category === 'solar';
+  function showL2Panel(id: ObservatoryId | null = null) {
+    setCompact(false);
+    setObservatory(id);
+    setL2PanelOpen(true);
+  }
   function focusL2() {
     setMode('space');
-    setL2View(true);
-    setObservatory(null);
-    send({ type: 'object', object: PLANETS[3] });
+    showL2Panel();
+    send({ type: 'l2' });
   }
   const lightObjects = useMemo(
     () => [
@@ -312,7 +315,7 @@ export default function Explorer({
   }, [elapsed, travel, running]);
   const light: LightState = lightOpen ? { ...lightPath, progress } : null;
   function frameLight() {
-    setL2View(false);
+    setL2PanelOpen(false);
     setMode('space');
     send({ type: 'light', ...lightPath });
   }
@@ -327,15 +330,7 @@ export default function Explorer({
     }
   }
   return (
-    <div
-      className={
-        'explorer-app ' +
-        (l2View
-          ? 'l2-explorer ' + (l2DetailsOpen ? 'l2-details-open' : '')
-          : '')
-      }
-      ref={container}
-    >
+    <div className="explorer-app" ref={container}>
       <header className="explorer-header">
         <Link href="/" className="brand">
           <Orbit size={25} />
@@ -350,7 +345,8 @@ export default function Explorer({
           <Link href="/tonight">Tonight</Link>
           <Link className="explorer-research-link" href="/search">Search</Link>
           <Link href="/catalog">
-            <Bookmark size={15} /> My Catalogue
+            <Bookmark size={15} aria-hidden="true" />
+            <span>My Catalogue</span>
           </Link>
           <button
               onClick={() => setImageOpen(true)}
@@ -426,7 +422,7 @@ export default function Explorer({
                 <CommandGroup>
                   {showL2Destination && (
                     <CommandItem
-                      className={'object-item ' + (l2View ? 'is-selected' : '')}
+                      className={'object-item ' + (l2PanelOpen ? 'is-selected' : '')}
                       value="lagrange-point-2"
                       onSelect={focusL2}
                     >
@@ -437,14 +433,14 @@ export default function Explorer({
                         <strong>Lagrange Point 2</strong>
                         <span>JWST · Roman</span>
                       </div>
-                      {l2View && <span className="selection-dash" />}
+                      {l2PanelOpen && <span className="selection-dash" />}
                     </CommandItem>
                   )}
                   {options.map((o) => (
                     <CommandItem
                       className={
                         'object-item ' +
-                        (!l2View && selected.id === o.id ? 'is-selected' : '')
+                        (!l2PanelOpen && selected.id === o.id ? 'is-selected' : '')
                       }
                       key={o.id}
                       value={o.id}
@@ -476,7 +472,7 @@ export default function Explorer({
                             : ''}
                         </span>
                       </div>
-                      {!l2View && selected.id === o.id && (
+                      {!l2PanelOpen && selected.id === o.id && (
                         <span className="selection-dash" />
                       )}
                     </CommandItem>
@@ -513,7 +509,8 @@ export default function Explorer({
               <Tabs
                 value={mode}
                 onValueChange={(v) => {
-                  setL2View(false);
+                  setL2PanelOpen(false);
+                  setObservatory(null);
                   setMode(v as Mode);
                 }}
               >
@@ -542,27 +539,7 @@ export default function Explorer({
               <Maximize2 size={16} />
             </button>
           </div>
-          {l2View && (
-            <button
-              className="l2-detail-toggle"
-              aria-expanded={l2DetailsOpen}
-              onClick={() => setL2DetailsOpen((old) => !old)}
-            >
-              Mission details
-            </button>
-          )}
-          {l2View ? (
-            <L2Viewport
-              command={command}
-              selected={observatory}
-              onSelect={selectObservatory}
-              journeyProgress={journey?.progress}
-              locked={journey?.locked}
-              onReady={journey?.onReady}
-              labels={labels}
-              lines={lines}
-            />
-          ) : data ? (
+          {data ? (
             <SpaceViewport
               data={data}
               selected={selected}
@@ -574,6 +551,10 @@ export default function Explorer({
               command={command}
               light={light}
               onSelect={choose}
+              onSelectObservatory={showL2Panel}
+              onSelectL2={() => showL2Panel()}
+              journeyProgress={journey?.progress}
+              onReady={journey?.onReady}
               onDistance={setCameraDistance}
             />
           ) : (
@@ -596,17 +577,13 @@ export default function Explorer({
                   : 'EXPLORING'}
             </span>
             <h2>
-              {l2View
-                ? 'Lagrange Point 2'
-                : mode === 'sky'
-                  ? 'Connect the stars.'
-                  : selected.name}
+              {mode === 'sky' ? 'Connect the stars.' : selected.name}
             </h2>
             <p>
               {mode === 'sky'
                 ? 'Drag to look around · Scroll to magnify'
-                : l2View
-                  ? 'JWST and Roman · Illustrative halo paths'
+                : selected.id === 'earth'
+                  ? 'JWST and NGRST · Illustrative halo orbits'
                   : selected.subtitle}
             </p>
           </div>
@@ -634,7 +611,7 @@ export default function Explorer({
               aria-label="See entire solar system"
               onClick={() => {
                 setMode('space');
-                setL2View(false);
+                setL2PanelOpen(false);
                 send({ type: 'overview' });
               }}
             >
@@ -788,20 +765,17 @@ export default function Explorer({
           )}
         </main>
         {!compact && (
-          <aside className="object-detail">
-            {l2View ? (
+          <aside className={l2PanelOpen ? 'object-detail l2-detail-panel' : 'object-detail'}>
+            {l2PanelOpen ? (
               <>
                 <button
-                  className="l2-detail-close"
+                  className="mission-detail-close"
                   aria-label="Close mission details"
-                  onClick={() => setL2DetailsOpen(false)}
+                  onClick={() => setL2PanelOpen(false)}
                 >
                   ✕
                 </button>
-                <L2Information
-                  selected={observatory}
-                  onSelect={selectObservatory}
-                />
+                <L2Information selected={observatory} onSelect={setObservatory} />
               </>
             ) : (
               <>
@@ -954,11 +928,7 @@ export default function Explorer({
       <div className="explorer-status">
         <span>
           <span className="status-dot" />{' '}
-          {l2View
-            ? 'SUN–EARTH L2 · ILLUSTRATIVE'
-            : mode === 'sky'
-              ? 'EARTH-BASED SKY MAP'
-              : '3D EXPLORER'}
+          {mode === 'sky' ? 'EARTH-BASED SKY MAP' : '3D EXPLORER'}
         </span>
         <span>Drag to rotate · Scroll to zoom · WASD to travel</span>
         <Link href="/science">

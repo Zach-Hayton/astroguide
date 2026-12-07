@@ -1,6 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { frameObservatoryModel } from '@/lib/astro/observatory-model';
 import { Body, RotationAxis } from 'astronomy-engine';
 import {
   AU_KM,
@@ -18,9 +21,18 @@ import {
   type Mode,
   type Vec3,
 } from '@/lib/astro/data';
+import {
+  HALO_ANGULAR_SPEED,
+  L2_DISTANCE_MKM,
+  haloOffset,
+  observatories,
+  journeyDistance,
+  smooth,
+  type ObservatoryId,
+} from '@/lib/astro/l2';
 export type ViewCommand = {
   serial: number;
-  type: 'object' | 'overview' | 'zoom' | 'light' | 'depth';
+  type: 'object' | 'overview' | 'zoom' | 'light' | 'depth' | 'l2';
   object?: SpaceObject;
   factor?: number;
   from?: Vec3;
@@ -38,6 +50,10 @@ type Props = {
   command: ViewCommand;
   light: LightState;
   onSelect: (o: SpaceObject) => void;
+  onSelectObservatory: (id: ObservatoryId) => void;
+  onSelectL2: () => void;
+  journeyProgress?: number;
+  onReady?: () => void;
   onDistance: (s: string) => void;
 };
 // Representative cinematic radii, deliberately separate from catalog measurements.
@@ -69,6 +85,7 @@ export default function SpaceViewport(props: Props) {
       setError(
         'Your browser could not start the 3D view. Enable hardware acceleration, then reload. You can still search objects and read their details.',
       );
+      latest.current.onReady?.();
       return;
     }
     renderer.setClearColor('#03070d');
@@ -232,6 +249,107 @@ export default function SpaceViewport(props: Props) {
       }
     };
     buildOrbits(latest.current.date);
+    const halos = new T.Group();
+    halos.name = 'earth-l2-orbits';
+    scene.add(halos);
+    const l2Rotation = new T.Quaternion();
+    function updateL2Frame(date: Date) {
+      const radial = v(position(startObj, date)).normalize();
+      const forward = v(
+        position(startObj, new Date(date.getTime() + 86400000)),
+      ).sub(v(position(startObj, new Date(date.getTime() - 86400000))));
+      const north = new T.Vector3().crossVectors(radial, forward).normalize();
+      const across = new T.Vector3().crossVectors(radial, north);
+      l2Rotation.setFromRotationMatrix(
+        new T.Matrix4().makeBasis(radial, north, across),
+      );
+    }
+    updateL2Frame(latest.current.date);
+
+    const kmPerMkm = 1e6;
+    const draco = new DRACOLoader().setDecoderPath('/models/draco/');
+    const spacecraftLoader = new GLTFLoader().setDRACOLoader(draco);
+    const spacecraftLight = new T.DirectionalLight('#fff2d6', 2.5);
+    spacecraftLight.position.set(-1, 2, 2);
+    scene.add(
+      new T.HemisphereLight('#e2efff', '#556178', 1.5),
+      spacecraftLight,
+    );
+    let haloPhase = 0;
+    const l2Marker = document.createElement('button');
+    l2Marker.type = 'button';
+    l2Marker.className = 'space-l2-marker';
+    l2Marker.setAttribute('aria-label', 'Open Lagrange Point 2 information');
+    l2Marker.title = 'Lagrange Point 2';
+    l2Marker.style.display = 'none';
+    l2Marker.onclick = () => latest.current.onSelectL2();
+    overlay.appendChild(l2Marker);
+    const l2Point = new T.Vector3(L2_DISTANCE_MKM * kmPerMkm, 0, 0);
+    const guidesL2 = (['jwst', 'roman'] as const).map((id) => {
+      const color = observatories[id].color;
+      const points = Array.from({ length: 180 }, (_, index) => {
+        const [x, y, z] = haloOffset(id, (index / 180) * 2 * Math.PI);
+        return new T.Vector3(L2_DISTANCE_MKM + x, y, z).multiplyScalar(
+          kmPerMkm,
+        );
+      });
+      const path = new T.LineLoop(
+        new T.BufferGeometry().setFromPoints(points),
+        new T.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }),
+      );
+      path.name = `${id}-halo-orbit`;
+      const spacecraft = new T.Group();
+      spacecraft.name = `observatory-${id}`;
+      const label = document.createElement('button');
+      label.className = 'space-label';
+      label.type = 'button';
+      label.textContent = id === 'roman' ? 'NGRST' : 'JWST';
+      label.setAttribute('aria-label', observatories[id].name);
+      label.style.display = 'none';
+      label.onclick = () => latest.current.onSelectObservatory(id);
+      overlay.appendChild(label);
+      halos.add(path, spacecraft);
+      return {
+        id,
+        path,
+        spacecraft,
+        label,
+        requested: false,
+        emissives: new Map<T.MeshStandardMaterial, T.Color>(),
+      };
+    });
+    let highlightedMission: ObservatoryId | undefined;
+    function highlightMission(id?: ObservatoryId) {
+      if (highlightedMission === id) return;
+      highlightedMission = id;
+      for (const guide of guidesL2) {
+        const active = guide.id === id;
+        guide.label.classList.toggle('selected', active);
+        for (const [material, original] of guide.emissives) {
+          material.emissive.copy(original);
+          if (active) material.emissive.lerp(new T.Color(0x91e6fb), 0.35);
+        }
+      }
+      renderer.domElement.style.cursor = id ? 'pointer' : '';
+    }
+    for (const { id, label } of guidesL2) {
+      label.onpointerenter = () => highlightMission(id);
+      label.onpointerleave = () => highlightMission();
+    }
+    function disposeSpacecraft(object: T.Object3D) {
+      object.traverse((node) => {
+        if (!(node instanceof T.Mesh)) return;
+        node.geometry.dispose();
+        for (const material of Array.isArray(node.material)
+          ? node.material
+          : [node.material]) {
+          for (const property of Object.values(material)) {
+            if (property instanceof T.Texture) property.dispose();
+          }
+          material.dispose();
+        }
+      });
+    }
     const starCoords = props.data.stars.map((s) =>
       equatorial(s.ra, s.dec, s.distanceLy * LY_KM),
     );
@@ -664,6 +782,9 @@ export default function SpaceViewport(props: Props) {
         goalPhi = 1.15;
       }
     }
+    let ready = false;
+    let movingThroughJourney = latest.current.journeyProgress !== undefined;
+    const l2Focus = new T.Vector3();
     function animate(time: number) {
       if (disposed) return;
       raf = requestAnimationFrame(animate);
@@ -677,6 +798,7 @@ export default function SpaceViewport(props: Props) {
       }
       if (p.date.getTime() !== lastDate) {
         lastDate = p.date.getTime();
+        updateL2Frame(p.date);
         planetMeshes.forEach((r) => r.pos.copy(v(position(r.o, p.date))));
         if (Math.abs(lastDate - lastOrbitDate) > 86400000 * 30) {
           buildOrbits(p.date);
@@ -700,6 +822,17 @@ export default function SpaceViewport(props: Props) {
         lastCmd = p.command.serial;
         const cmd = p.command;
         if (cmd.type === 'object' && cmd.object) fly(cmd.object);
+        if (cmd.type === 'l2') {
+          follow = null;
+          goalTarget.copy(
+            l2Focus
+              .copy(v(position(startObj, p.date)))
+              .add(
+                new T.Vector3(0.9 * kmPerMkm, 0, 0).applyQuaternion(l2Rotation),
+              ),
+          );
+          goalLogR = Math.log(3.8 * kmPerMkm);
+        }
         if (cmd.type === 'zoom') {
           if (p.mode === 'sky')
             goalSkyFov = T.MathUtils.clamp(
@@ -771,6 +904,20 @@ export default function SpaceViewport(props: Props) {
           .addScaledVector(forward, a * pace)
           .addScaledVector(right, b * pace);
         goalTarget.y += c * pace;
+      }
+      const journey = p.journeyProgress;
+      if (journey !== undefined && (journey < 1 || movingThroughJourney)) {
+        movingThroughJourney = journey < 1;
+        follow = null;
+        goalTarget
+          .copy(v(position(startObj, p.date)))
+          .add(
+            l2Focus
+              .set(0.75 * kmPerMkm * smooth((journey - 0.45) / 0.55), 0, 0)
+              .applyQuaternion(l2Rotation),
+          );
+        target.copy(goalTarget);
+        goalLogR = logR = Math.log(journeyDistance(journey) * kmPerMkm);
       }
       if (follow && p.mode === 'space')
         goalTarget.copy(v(position(follow, p.date)));
@@ -879,6 +1026,64 @@ export default function SpaceViewport(props: Props) {
         new T.Vector3(0, 0, 1),
         v(axis(saturn.o, p.date)).normalize(),
       );
+      halos.visible = solar;
+      if (!reduced) {
+        haloPhase = (haloPhase + dt * HALO_ANGULAR_SPEED) % (2 * Math.PI);
+      }
+      halos.position.copy(earth.mesh.position);
+      halos.quaternion.copy(l2Rotation);
+      halos.scale.setScalar(1 / radius);
+      // Load models only when their neighborhood is large enough to inspect.
+      const inspectable =
+        solar &&
+        !p.light &&
+        earth.mesh.position.distanceTo(camera.position) * radius < 40e6;
+      for (const guide of guidesL2) {
+        const { id, path, spacecraft } = guide;
+        path.visible = p.lines;
+        spacecraft.visible = inspectable;
+        const [x, y, z] = haloOffset(id, haloPhase);
+        spacecraft.position
+          .set(L2_DISTANCE_MKM + x, y, z)
+          .multiplyScalar(kmPerMkm);
+        if (inspectable && !guide.requested) {
+          guide.requested = true;
+          spacecraftLoader.load(
+            observatories[id].model,
+            ({ scene: model }) => {
+              if (disposed) disposeSpacecraft(model);
+              else {
+                model.traverse((object) => {
+                  if (!(object instanceof T.Mesh)) return;
+                  for (const material of Array.isArray(object.material)
+                    ? object.material
+                    : [object.material]) {
+                    if (material instanceof T.MeshStandardMaterial)
+                      guide.emissives.set(material, material.emissive.clone());
+                  }
+                });
+                spacecraft.add(frameObservatoryModel(model, 0.08 * kmPerMkm));
+              }
+            },
+            undefined,
+            () => {
+              // The orbit and the mission entry remain usable if a model fails to load.
+            },
+          );
+        }
+      }
+      // Project the L2 marker from the same frame as the orbit models.
+      const marker = halos.localToWorld(l2Point.clone()).project(camera);
+      const markerVisible =
+        inspectable &&
+        Math.abs(marker.x) < 0.98 &&
+        Math.abs(marker.y) < 0.98 &&
+        Math.abs(marker.z) <= 1;
+      l2Marker.style.display = markerVisible ? 'block' : 'none';
+      if (markerVisible) {
+        l2Marker.style.transform = `translate(${(marker.x * 0.5 + 0.5) * width}px,${(-marker.y * 0.5 + 0.5) * height}px) translate(-50%, -50%)`;
+      }
+      if (!inspectable && highlightedMission) highlightMission();
       orbitGroup.visible = solar && p.lines;
       for (const r of orbitRecords) {
         const attr = r.line.geometry.attributes.position as T.BufferAttribute;
@@ -1029,6 +1234,23 @@ export default function SpaceViewport(props: Props) {
             );
           }
         }
+        for (const { id, spacecraft, label } of guidesL2) {
+          label.style.display = 'none';
+          if (!p.labels || !spacecraft.visible || !spacecraft.children.length)
+            continue;
+          const point = spacecraft
+            .getWorldPosition(new T.Vector3())
+            .project(camera);
+          if (
+            Math.abs(point.x) >= 0.95 ||
+            Math.abs(point.y) >= 0.95 ||
+            Math.abs(point.z) > 1
+          )
+            continue;
+          label.style.display = 'block';
+          const offset = id === 'jwst' ? -28 : 12;
+          label.style.transform = `translate(${(point.x * 0.5 + 0.5) * width}px,${(-point.y * 0.5 + 0.5) * height + offset}px) translateX(-50%)`;
+        }
         p.onDistance(
           p.mode === 'sky'
             ? skyFov.toFixed(0) + '° field of view'
@@ -1036,6 +1258,10 @@ export default function SpaceViewport(props: Props) {
         );
       }
       renderer.render(scene, camera);
+      if (!ready) {
+        ready = true;
+        p.onReady?.();
+      }
     }
     raf = requestAnimationFrame(animate);
     let drag = false,
@@ -1045,6 +1271,7 @@ export default function SpaceViewport(props: Props) {
       pan = false;
     function down(e: PointerEvent) {
       renderer.domElement.focus({ preventScroll: true });
+      highlightMission();
       drag = true;
       dx = e.clientX;
       dy = e.clientY;
@@ -1053,7 +1280,10 @@ export default function SpaceViewport(props: Props) {
       renderer.domElement.setPointerCapture(e.pointerId);
     }
     function move(e: PointerEvent) {
-      if (!drag) return;
+      if (!drag) {
+        if (e.pointerType === 'mouse') highlightMission(pickSpacecraft(e));
+        return;
+      }
       const x = e.clientX - dx,
         y = e.clientY - dy;
       dx = e.clientX;
@@ -1081,9 +1311,57 @@ export default function SpaceViewport(props: Props) {
         goalPhi = T.MathUtils.clamp(goalPhi - y * 0.005, 0.03, Math.PI - 0.03);
       }
     }
+    const spacecraftRay = new T.Raycaster();
+    function pickSpacecraft(event: PointerEvent) {
+      if (!halos.visible) return;
+      const targets = guidesL2.filter(
+        ({ spacecraft }) => spacecraft.visible && spacecraft.children.length,
+      );
+      if (!targets.length) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      spacecraftRay.setFromCamera(
+        new T.Vector2((x / width) * 2 - 1, 1 - (y / height) * 2),
+        camera,
+      );
+      const hit = spacecraftRay.intersectObjects(
+        targets.map(({ spacecraft }) => spacecraft),
+        true,
+      )[0];
+      if (hit) {
+        return targets.find(({ spacecraft }) =>
+          spacecraft.getObjectById(hit.object.id),
+        )?.id;
+      }
+
+      // Keep the smaller models selectable even through gaps in their meshes.
+      let nearest = 8;
+      let mission: ObservatoryId | undefined;
+      for (const { id, spacecraft } of targets) {
+        const point = spacecraft
+          .getWorldPosition(new T.Vector3())
+          .project(camera);
+        if (Math.abs(point.z) > 1) continue;
+        const distance = Math.hypot(
+          (point.x * 0.5 + 0.5) * width - x,
+          (-point.y * 0.5 + 0.5) * height - y,
+        );
+        if (distance < nearest) {
+          nearest = distance;
+          mission = id;
+        }
+      }
+      return mission;
+    }
     function up(e: PointerEvent) {
       drag = false;
-      if (moved > 5) return;
+      if (moved > 5 || e.button !== 0) return;
+      const mission = pickSpacecraft(e);
+      if (mission) {
+        latest.current.onSelectObservatory(mission);
+        return;
+      }
       const rect = renderer.domElement.getBoundingClientRect(),
         mx = e.clientX - rect.left,
         my = e.clientY - rect.top;
@@ -1180,6 +1458,7 @@ export default function SpaceViewport(props: Props) {
     const el = renderer.domElement;
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
+    el.addEventListener('pointerleave', () => highlightMission());
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => (drag = false));
     el.addEventListener('wheel', wheel, { passive: false });
@@ -1201,6 +1480,11 @@ export default function SpaceViewport(props: Props) {
       window.removeEventListener('keyup', release);
       cancelAnimationFrame(raf);
       observer.disconnect();
+      draco.dispose();
+      for (const { spacecraft } of guidesL2) {
+        halos.remove(spacecraft);
+        disposeSpacecraft(spacecraft);
+      }
       scene.traverse((obj) => {
         if ('geometry' in obj) (obj.geometry as T.BufferGeometry).dispose();
         if ('material' in obj) {

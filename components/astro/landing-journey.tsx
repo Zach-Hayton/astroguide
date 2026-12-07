@@ -207,12 +207,12 @@ export default function LandingJourney({ children }: { children: ReactNode }) {
               ? 'Zooming · Ctrl + scroll to adjust · Esc to return'
               : progress === 1
                 ? 'Ctrl + scroll in to return to Earth'
-                : 'Ctrl + scroll or − to explore L2'}
+                : 'Ctrl + scroll or − to open Explorer'}
           </span>
         </div>
         <output className="journey-announcement" aria-live="polite">
           {progress === 1
-            ? 'Explorer ready. L2 observatories view.'
+            ? 'Explorer ready.'
             : progress === 0
               ? 'Landing page.'
               : 'Zoom transition. Other controls are disabled.'}

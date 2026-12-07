@@ -1,3 +1,4 @@
+import ApodCard from '@/components/astro/apod-card';
 import Header from '@/components/astro/header';
 import HeroEarth from '@/components/astro/hero-earth';
 import LandingJourney from '@/components/astro/landing-journey';
@@ -21,16 +22,9 @@ export default function Home() {
               <br />
               Go <em>everywhere.</em>
             </h1>
-            <p className="hero-description">
-              From our pale blue dot to the stars that shape our sky. Follow
-              your curiosity into the cosmos.
-            </p>
             <Link href="/explore" className="primary-button">
               Enter the explorer <ArrowUpRight size={20} />
             </Link>
-            <span className="hero-note">
-              No account needed. Just curiosity.
-            </span>
           </div>
           <div className="earth-caption">
             <span className="crosshair">+</span>
@@ -42,15 +36,14 @@ export default function Home() {
           </div>
           <div className="hero-bottom">
             <span>01 / THE JOURNEY BEGINS</span>
-            <a href="#destinations">
-              A little further <MoveUpRight size={14} />
+            <a href="#destinations" aria-label="Jump to destinations">
+              <MoveUpRight size={14} aria-hidden="true" />
             </a>
           </div>
         </section>
         <section className="destinations" id="destinations">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">THERE’S MORE OUT THERE</p>
               <h2>Where will curiosity take you?</h2>
             </div>
             <Link href="/explore">
@@ -70,17 +63,7 @@ export default function Home() {
               </div>
               <ArrowUpRight className="card-arrow" />
             </Link>
-            <Link
-              href="/explore?object=orion-nebula"
-              className="destination-card nebula-card"
-            >
-              <div>
-                <span className="eyebrow">LOOK A LITTLE DEEPER</span>
-                <h3>Beyond the familiar</h3>
-                <p>Nebulae, galaxies, and the edge of a black hole.</p>
-              </div>
-              <ArrowUpRight className="card-arrow" />
-            </Link>
+            <ApodCard />
             <Link
               href="/explore?light=1"
               className="destination-card light-card"
@@ -100,23 +83,11 @@ export default function Home() {
             </Link>
           </div>
         </section>
-        <div className="landing-credits">
-          Orion image:{' '}
-          <a
-            href="https://esahubble.org/images/heic0601a/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            NASA, ESA, M. Robberto (STScI/ESA) and the Hubble Space Telescope
-            Orion Treasury Project Team
-          </a>
-        </div>
         <footer className="site-footer">
           <span>ASTROGUIDE · FIVE FISH</span>
           <Link href="/science">
             The science behind the view <ArrowUpRight size={14} />
           </Link>
-          <span>Made for curious minds.</span>
         </footer>
       </main>
     </LandingJourney>
