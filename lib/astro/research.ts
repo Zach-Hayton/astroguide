@@ -77,7 +77,7 @@ export async function catalogOverview(
   if (!object) return;
 
   const facts: Overview['facts'] = [];
-  const sources: Overview['sources'] = [['Catalog source', object.source]];
+  const sources: Overview['sources'] = [];
   let description = object.description;
   let ra = object.ra === undefined ? undefined : object.ra / 15;
   let dec = object.dec;
@@ -272,7 +272,8 @@ async function crossrefPapers(
     filter:
       'type:journal-article,' +
       journals.map((issn) => 'issn:' + issn).join(','),
-    select: 'title,DOI,container-title,published,author,is-referenced-by-count',
+    select:
+      'title,DOI,container-title,published,author,is-referenced-by-count,abstract',
     rows: '10',
   }).toString();
   const response = await fetch(endpoint, {
@@ -284,6 +285,7 @@ async function crossrefPapers(
       items: {
         DOI: string;
         title?: string[];
+        abstract?: string;
         'container-title'?: string[];
         author?: { given?: string; family?: string; name?: string }[];
         'is-referenced-by-count'?: number;
@@ -313,7 +315,14 @@ async function crossrefPapers(
         venue:
           item['container-title']?.[0]?.replaceAll('&amp;', '&') ??
           'Journal article',
-        summary: '',
+        summary: item.abstract
+          ? (new DOMParser()
+              .parseFromString(
+                item.abstract.replace(/<\/(?:jats:)?p>/gi, '</p>\n\n'),
+                'text/html',
+              )
+              .body.textContent?.trim() ?? '')
+          : '',
       },
     ];
   });
@@ -346,7 +355,7 @@ export async function findPapers(query: string, signal: AbortSignal) {
             authors: journal.authors.length
               ? journal.authors
               : preprint.authors,
-            summary: preprint.summary,
+            summary: journal.summary || preprint.summary,
             preprintUrl: preprint.url,
           };
         })

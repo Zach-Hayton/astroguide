@@ -81,7 +81,7 @@ export default function SearchResults({ query }: { query: string }) {
 
   return (
     <div className="research-page">
-      <h1>Astronomy search</h1>
+      <h1>Current Research</h1>
       <search>
         <form action="/search" className="research-form">
           <label htmlFor="research-query">Search for an object or topic</label>
@@ -111,7 +111,18 @@ export default function SearchResults({ query }: { query: string }) {
           >
             {overview ? (
               <>
-                <h2>{overview.title}</h2>
+                <h2>
+                  {overview.objectId ? (
+                    <a
+                      className="research-object-link"
+                      href={`/explore?object=${encodeURIComponent(overview.objectId)}`}
+                    >
+                      {overview.title}
+                    </a>
+                  ) : (
+                    overview.title
+                  )}
+                </h2>
                 <p>{overview.description}</p>
                 {overview.facts.length > 0 && (
                   <dl>
@@ -123,20 +134,15 @@ export default function SearchResults({ query }: { query: string }) {
                     ))}
                   </dl>
                 )}
-                <div className="research-links">
-                  {overview.objectId && (
-                    <a
-                      href={`/explore?object=${encodeURIComponent(overview.objectId)}`}
-                    >
-                      View in Explorer
-                    </a>
-                  )}
-                  {overview.sources.map(([label, url]) => (
-                    <a key={url} href={url} target="_blank" rel="noreferrer">
-                      {label} <ArrowUpRight size={14} />
-                    </a>
-                  ))}
-                </div>
+                {overview.sources.length > 0 && (
+                  <div className="research-links">
+                    {overview.sources.map(([label, url]) => (
+                      <a key={url} href={url} target="_blank" rel="noreferrer">
+                        {label} <ArrowUpRight size={14} />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </>
             ) : (
               <p>{overviewStatus}</p>
@@ -201,50 +207,73 @@ export default function SearchResults({ query }: { query: string }) {
               <ul className="research-papers">
                 {visiblePapers.map((paper) => (
                   <li key={paper.url}>
-                    <h3>
-                      <a href={paper.url} target="_blank" rel="noreferrer">
-                        {paper.title} <ArrowUpRight size={15} />
-                      </a>
-                    </h3>
-                    <div className="research-links">
-                      <span>
-                        {paper.venue}
-                        {paper.date && (
-                          <>
-                            {' '}
-                            · <time dateTime={paper.date}>{paper.date}</time>
-                          </>
+                    <details
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === 'mouse')
+                          event.currentTarget.open = true;
+                      }}
+                      onPointerLeave={(event) => {
+                        const card = event.currentTarget;
+                        if (
+                          event.pointerType === 'mouse' &&
+                          !card.contains(document.activeElement)
+                        ) {
+                          card.open = false;
+                        }
+                      }}
+                    >
+                      <summary>{paper.title}</summary>
+                      <div className="research-paper-details">
+                        <p>{paper.summary || 'Abstract unavailable.'}</p>
+                        <div className="research-links">
+                          <span>
+                            {paper.venue}
+                            {paper.date && (
+                              <>
+                                {' '}
+                                ·{' '}
+                                <time dateTime={paper.date}>{paper.date}</time>
+                              </>
+                            )}
+                          </span>
+                          {paper.citations !== undefined && (
+                            <span>
+                              {paper.citations.toLocaleString('en-US')} Crossref
+                              citations
+                            </span>
+                          )}
+                          {paper.preprintUrl && (
+                            <a
+                              href={paper.preprintUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              arXiv copy <ArrowUpRight size={14} />
+                            </a>
+                          )}
+                          {paper.type === 'preprint' && paper.doi && (
+                            <a
+                              href={`https://doi.org/${encodeURI(paper.doi)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Published article <ArrowUpRight size={14} />
+                            </a>
+                          )}
+                        </div>
+                        {paper.authors.length > 0 && (
+                          <p>{paper.authors.join(', ')}</p>
                         )}
-                      </span>
-                      {paper.citations !== undefined && (
-                        <span>
-                          {paper.citations.toLocaleString('en-US')} Crossref
-                          citations
-                        </span>
-                      )}
-                      {paper.preprintUrl && (
                         <a
-                          href={paper.preprintUrl}
+                          className="research-article-link"
+                          href={paper.url}
                           target="_blank"
                           rel="noreferrer"
                         >
-                          arXiv copy <ArrowUpRight size={14} />
+                          Open article <ArrowUpRight size={14} />
                         </a>
-                      )}
-                      {paper.type === 'preprint' && paper.doi && (
-                        <a
-                          href={`https://doi.org/${encodeURI(paper.doi)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Published article <ArrowUpRight size={14} />
-                        </a>
-                      )}
-                    </div>
-                    {paper.authors.length > 0 && (
-                      <p>{paper.authors.join(', ')}</p>
-                    )}
-                    {paper.summary && <p>{paper.summary}</p>}
+                      </div>
+                    </details>
                   </li>
                 ))}
               </ul>
