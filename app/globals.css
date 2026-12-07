@@ -2536,10 +2536,10 @@ select:focus-visible {
 }
 
 .research-papers li {
-  min-width: min(100%, 12rem);
-  max-width: min(100%, 22rem);
+  min-width: min(100%, 9.6rem);
+  max-width: min(100%, 17.6rem);
   border: 1px solid #263849;
-  border-radius: 18px;
+  border-radius: 14.4px;
   background: #0b1521;
 }
 
@@ -2547,11 +2547,12 @@ select:focus-visible {
   box-sizing: border-box;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 8px;
+  gap: 6.4px;
   aspect-ratio: 1;
-  padding: 16px;
-  border-radius: 18px;
+  padding: 12.8px;
+  border-radius: 14.4px;
   cursor: pointer;
+  font-size: 0.8em;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -2565,11 +2566,50 @@ select:focus-visible {
   color: #a7dfce;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .research-papers::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    background: rgb(0 0 0 / 24%);
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .research-papers:has(> li:hover)::before {
+    opacity: 1;
+  }
+
+  .research-papers > li {
+    position: relative;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+
+  .research-papers > li:hover {
+    z-index: 21;
+    transform: scale(1.06);
+    box-shadow: 0 14px 36px rgb(0 0 0 / 42%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .research-papers::before,
+  .research-papers > li {
+    transition: none;
+  }
+
+  .research-papers > li:hover {
+    transform: none;
+  }
+}
+
 .research-paper-preview {
   contain: inline-size;
   overflow: hidden;
   color: #b8c7d4;
-  font-size: 14px;
+  font-size: 0.875em;
   font-weight: 400;
   line-height: 1.5;
   white-space: pre-line;

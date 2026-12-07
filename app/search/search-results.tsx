@@ -207,32 +207,18 @@ export default function SearchResults({ query }: { query: string }) {
               <ul className="research-papers">
                 {visiblePapers.map((paper) => (
                   <li key={paper.url}>
-                    <details
-                      onPointerEnter={(event) => {
-                        if (event.pointerType === 'mouse')
-                          event.currentTarget.open = true;
-                      }}
-                      onPointerLeave={(event) => {
-                        const card = event.currentTarget;
-                        if (
-                          event.pointerType === 'mouse' &&
-                          !card.contains(document.activeElement)
-                        ) {
-                          card.open = false;
-                        }
-                      }}
-                    >
+                    <details>
                       <summary>
                         <span>{paper.title}</span>
                         <span
                           className="research-paper-preview"
                           aria-hidden="true"
                         >
-                          {paper.summary || 'Abstract unavailable.'}
+                          {paper.summary || '...'}
                         </span>
                       </summary>
                       <div className="research-paper-details">
-                        <p>{paper.summary || 'Abstract unavailable.'}</p>
+                        <p>{paper.summary || '...'}</p>
                         <div className="research-links">
                           <span>
                             {paper.venue}
