@@ -35,15 +35,14 @@ export default function Home() {
           </div>
           <div className="hero-bottom">
             <span>01 / THE JOURNEY BEGINS</span>
-            <a href="#destinations">
-              A little further <MoveUpRight size={14} />
+            <a href="#destinations" aria-label="Jump to destinations">
+              <MoveUpRight size={14} aria-hidden="true" />
             </a>
           </div>
         </section>
         <section className="destinations" id="destinations">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">THERE’S MORE OUT THERE</p>
               <h2>Where will curiosity take you?</h2>
             </div>
             <Link href="/explore">
