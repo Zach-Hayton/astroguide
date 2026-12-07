@@ -2530,7 +2530,7 @@ select:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 6px;
+  gap: 3px;
   list-style: none;
   padding: 0;
 }
@@ -2554,6 +2554,25 @@ select:focus-visible {
   cursor: pointer;
   text-align: left;
   overflow-wrap: anywhere;
+}
+
+.research-papers .research-paper-compact {
+  min-width: min(100%, 7.7rem);
+  max-width: min(100%, 14rem);
+  border-radius: 10px;
+}
+
+.research-paper-compact .research-paper-card {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  padding: 8px;
+  font-size: 0.9rem;
+}
+
+.research-paper-compact .research-paper-title {
+  align-self: start;
+  max-height: 100%;
+  overflow: hidden;
 }
 
 .research-paper-title {

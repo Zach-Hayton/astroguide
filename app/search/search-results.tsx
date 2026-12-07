@@ -22,7 +22,9 @@ function AbstractPreview({ summary }: { summary: string }) {
     if (!element) return;
 
     const observer = new ResizeObserver(([entry]) => {
-      const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
+      const lineHeight = Number.parseFloat(
+        getComputedStyle(element).lineHeight,
+      );
       const lines = Math.floor(entry.contentRect.height / lineHeight);
       element.style.setProperty('--preview-lines', String(Math.max(1, lines)));
     });
@@ -32,7 +34,7 @@ function AbstractPreview({ summary }: { summary: string }) {
 
   return (
     <span className="research-paper-preview" ref={preview} aria-hidden="true">
-      <span>{summary || '...'}</span>
+      <span>{summary}</span>
     </span>
   );
 }
@@ -305,7 +307,9 @@ export default function SearchResults({ query }: { query: string }) {
                     className={
                       paper.type === 'videos'
                         ? 'research-video-card'
-                        : undefined
+                        : !paper.summary.trim()
+                          ? 'research-paper-compact'
+                          : undefined
                     }
                     onPointerEnter={(event) => {
                       if (
@@ -336,7 +340,9 @@ export default function SearchResults({ query }: { query: string }) {
                       </span>
                       {paper.type !== 'videos' && (
                         <>
-                          <AbstractPreview summary={paper.summary} />
+                          {paper.summary.trim() && (
+                            <AbstractPreview summary={paper.summary} />
+                          )}
                           <span className="research-paper-byline">
                             <span title={paper.venue}>{paper.venue}</span>
                             <span>
