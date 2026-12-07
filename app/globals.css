@@ -2538,9 +2538,6 @@ select:focus-visible {
 .research-papers li {
   min-width: min(100%, 9.6rem);
   max-width: min(100%, 17.6rem);
-}
-
-.research-papers details {
   border: 1px solid #263849;
   border-radius: 14.4px;
   background: #0b1521;
@@ -2587,31 +2584,23 @@ select:focus-visible {
 
   .research-papers > li {
     position: relative;
+    transition: transform 160ms ease, box-shadow 160ms ease;
   }
 
   .research-papers > li:hover {
     z-index: 21;
-  }
-
-  .research-papers details {
-    transition: transform 160ms ease, box-shadow 160ms ease;
-  }
-
-  .research-papers > li:hover > details {
-    transform: perspective(650px)
-      rotateX(var(--paper-tilt-x, 0deg))
-      rotateY(var(--paper-tilt-y, 0deg)) scale(1.06);
+    transform: scale(1.06);
     box-shadow: 0 14px 36px rgb(0 0 0 / 42%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .research-papers::before,
-  .research-papers details {
+  .research-papers > li {
     transition: none;
   }
 
-  .research-papers > li:hover > details {
+  .research-papers > li:hover {
     transform: none;
   }
 }
