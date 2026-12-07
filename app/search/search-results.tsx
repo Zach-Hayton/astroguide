@@ -222,7 +222,15 @@ export default function SearchResults({ query }: { query: string }) {
                         }
                       }}
                     >
-                      <summary>{paper.title}</summary>
+                      <summary>
+                        <span>{paper.title}</span>
+                        <span
+                          className="research-paper-preview"
+                          aria-hidden="true"
+                        >
+                          {paper.summary || 'Abstract unavailable.'}
+                        </span>
+                      </summary>
                       <div className="research-paper-details">
                         <p>{paper.summary || 'Abstract unavailable.'}</p>
                         <div className="research-links">
