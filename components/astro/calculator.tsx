@@ -1,7 +1,7 @@
 'use client';
 
 import FunctionalCalculator from './functional-calculator';
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { createElement, useEffect, useState, type SubmitEvent } from 'react';
 import {
   calculateAstrophysics,
   GRAVITATIONAL_CONSTANT,
@@ -15,20 +15,103 @@ import {
 } from '@/lib/astro/body-properties';
 
 const equations = {
-  hydrostatic: {
-    name: 'Hydrostatic Equilibrium',
-    formula: 'dp/dr = −Gm(r)ρ(r)/r² · dm/dr = 4πr²ρ(r)',
-  },
-  eddington: {
-    name: 'Eddington Luminosity',
-    formula: 'Lₑdd = 4πGMc/κ',
-  },
-  freefall: {
-    name: 'Free-fall Time',
-    formula: 'Tff = √(3π/32Gρ)',
-  },
+  hydrostatic: 'Hydrostatic Equilibrium',
+  eddington: 'Eddington Luminosity',
+  freefall: 'Free-fall Time',
 };
 type Equation = keyof typeof equations;
+
+// React's JSX types do not include the native MathML elements.
+const math = (...children: ReturnType<typeof createElement>[]) =>
+  createElement('math', { display: 'block' }, ...children);
+const identifier = (symbol: string) => createElement('mi', null, symbol);
+const operator = (symbol: string) => createElement('mo', null, symbol);
+const number = (value: number) => createElement('mn', null, value);
+const row = (...children: ReturnType<typeof createElement>[]) =>
+  createElement('mrow', null, ...children);
+const fraction = (
+  numerator: ReturnType<typeof createElement>,
+  denominator: ReturnType<typeof createElement>,
+) => createElement('mfrac', null, numerator, denominator);
+const differential = (variable: string) =>
+  row(
+    createElement('mi', { mathvariant: 'normal' }, 'd'),
+    identifier(variable),
+  );
+const atRadius = (variable: string) =>
+  row(identifier(variable), operator('('), identifier('r'), operator(')'));
+
+function EquationFormula({ equation }: { equation: Equation }) {
+  switch (equation) {
+    case 'hydrostatic': {
+      const radiusSquared = createElement(
+        'msup',
+        null,
+        identifier('r'),
+        number(2),
+      );
+      return (
+        <>
+          {math(
+            fraction(differential('p'), differential('r')),
+            operator('='),
+            operator('−'),
+            fraction(
+              row(identifier('G'), atRadius('m'), atRadius('ρ')),
+              radiusSquared,
+            ),
+          )}
+          {math(
+            fraction(differential('m'), differential('r')),
+            operator('='),
+            number(4),
+            identifier('π'),
+            radiusSquared,
+            atRadius('ρ'),
+          )}
+        </>
+      );
+    }
+    case 'eddington':
+      return math(
+        createElement(
+          'msub',
+          null,
+          identifier('L'),
+          createElement('mtext', null, 'Edd'),
+        ),
+        operator('='),
+        fraction(
+          row(
+            number(4),
+            identifier('π'),
+            identifier('G'),
+            identifier('M'),
+            identifier('c'),
+          ),
+          identifier('κ'),
+        ),
+      );
+    case 'freefall':
+      return math(
+        createElement(
+          'msub',
+          null,
+          identifier('T'),
+          createElement('mtext', null, 'ff'),
+        ),
+        operator('='),
+        createElement(
+          'msqrt',
+          null,
+          fraction(
+            row(number(3), identifier('π')),
+            row(number(32), identifier('G'), identifier('ρ')),
+          ),
+        ),
+      );
+  }
+}
 
 const fields = {
   mass: 'Mass (kg)',
@@ -75,9 +158,9 @@ function ScientificCalculator() {
           value={equation}
           onChange={(event) => setEquation(event.target.value as Equation)}
         >
-          {Object.entries(equations).map(([id, item]) => (
+          {Object.entries(equations).map(([id, name]) => (
             <option key={id} value={id}>
-              {item.name}
+              {name}
             </option>
           ))}
         </select>
@@ -209,7 +292,9 @@ function ScientificForm({
 
   return (
     <form onSubmit={submit} className="calculator-form" noValidate>
-      <p className="calculator-formula">{equations[equation].formula}</p>
+      <div className="calculator-formula">
+        <EquationFormula equation={equation} />
+      </div>
       <p className="calculator-note">
         {equation === 'hydrostatic'
           ? 'Use the enclosed mass and local density at radius r. The negative pressure gradient means pressure decreases outward.'

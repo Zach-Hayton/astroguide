@@ -3052,8 +3052,12 @@ select:focus-visible {
 
 .calculator-formula {
   color: #b4e7df;
-  font-size: 1.1rem;
-  margin-bottom: 8px;
+  font-size: clamp(1.25rem, 4vw, 1.6rem);
+  margin-bottom: 16px;
+}
+
+.calculator-formula math + math {
+  margin-top: 0.6em;
 }
 
 .calculator-note {
