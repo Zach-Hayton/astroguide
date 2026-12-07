@@ -45,9 +45,11 @@ async function nasaStream(id: string, signal: AbortSignal) {
 export default function ResearchVideoPlayer({
   video,
   title,
+  preview = false,
 }: {
   video: ResearchVideo;
   title: string;
+  preview?: boolean;
 }) {
   const [stream, setStream] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -71,15 +73,21 @@ export default function ResearchVideoPlayer({
     return (
       <iframe
         className="research-video"
-        src={video.url}
+        src={
+          preview
+            ? video.url + '?autoplay=1&mute=1&controls=0&playsinline=1'
+            : video.url
+        }
         title={title}
-        allow="encrypted-media; picture-in-picture; fullscreen"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        tabIndex={preview ? -1 : undefined}
         allowFullScreen
       />
     );
   }
 
   const url = video.kind === 'stream' ? video.url : stream;
+  if (preview && (failed || !url)) return null;
   if (failed)
     return (
       <p role="alert">
@@ -94,7 +102,9 @@ export default function ResearchVideoPlayer({
       className="research-video"
       src={url}
       aria-label={title}
-      controls
+      controls={!preview}
+      autoPlay={preview}
+      muted={preview}
       playsInline
       preload="none"
       onError={() => setFailed(true)}

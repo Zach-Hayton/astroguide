@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight, Play, Search, X } from 'lucide-react';
 import { findMedia } from '@/lib/astro/media-search';
 import ResearchVideoPlayer from './research-video-player';
 import {
@@ -25,6 +25,7 @@ export default function SearchResults({ query }: { query: string }) {
   const [sort, setSort] = useState('relevance');
   const [selectedPaper, setSelectedPaper] = useState<Papers[number]>();
   const reader = useRef<HTMLDialogElement>(null);
+  const [hoveredVideo, setHoveredVideo] = useState<string>();
 
   const authorQuery = author.trim().toLowerCase();
   const visiblePapers =
@@ -224,13 +225,32 @@ export default function SearchResults({ query }: { query: string }) {
             {visiblePapers.length > 0 && (
               <ul className="research-papers">
                 {visiblePapers.map((paper) => (
-                  <li key={paper.url}>
+                  <li
+                    key={paper.url}
+                    className={
+                      paper.type === 'videos'
+                        ? 'research-video-card'
+                        : undefined
+                    }
+                    onPointerEnter={(event) => {
+                      if (
+                        paper.video &&
+                        event.pointerType === 'mouse' &&
+                        window.matchMedia(
+                          '(hover: hover) and (prefers-reduced-motion: no-preference)',
+                        ).matches
+                      )
+                        setHoveredVideo(paper.url);
+                    }}
+                    onPointerLeave={() => setHoveredVideo(undefined)}
+                  >
                     <button
                       type="button"
                       className="research-paper-card"
                       aria-haspopup="dialog"
                       aria-label={paper.title}
                       onClick={() => {
+                        setHoveredVideo(undefined);
                         setSelectedPaper(paper);
                         reader.current?.showModal();
                       }}
@@ -239,24 +259,53 @@ export default function SearchResults({ query }: { query: string }) {
                         <span aria-hidden="true">{paper.title}</span>
                         <span>{paper.title}</span>
                       </span>
-                      <span
-                        className="research-paper-preview"
-                        aria-hidden="true"
-                      >
-                        {paper.summary || '...'}
-                      </span>
-                      <span className="research-paper-byline">
-                        <span title={paper.venue}>{paper.venue}</span>
-                        <span>
-                          {paper.authors.join(', ') || 'Author unavailable'}
-                        </span>
-                        {paper.date ? (
-                          <time dateTime={paper.date}>{paper.date}</time>
-                        ) : (
-                          <span>Date unavailable</span>
-                        )}
-                      </span>
+                      {paper.type !== 'videos' && (
+                        <>
+                          <span
+                            className="research-paper-preview"
+                            aria-hidden="true"
+                          >
+                            {paper.summary || '...'}
+                          </span>
+                          <span className="research-paper-byline">
+                            <span title={paper.venue}>{paper.venue}</span>
+                            <span>
+                              {paper.authors.join(', ') || 'Author unavailable'}
+                            </span>
+                            {paper.date ? (
+                              <time dateTime={paper.date}>{paper.date}</time>
+                            ) : (
+                              <span>Date unavailable</span>
+                            )}
+                          </span>
+                        </>
+                      )}
                     </button>
+                    {paper.type === 'videos' && (
+                      <div
+                        className="research-video-preview"
+                        inert
+                        aria-hidden="true"
+                        style={
+                          paper.videoPoster
+                            ? {
+                                backgroundImage: `url(${JSON.stringify(paper.videoPoster)})`,
+                              }
+                            : undefined
+                        }
+                      >
+                        <Play size={24} />
+                        {paper.video &&
+                          hoveredVideo === paper.url &&
+                          !selectedPaper && (
+                            <ResearchVideoPlayer
+                              video={paper.video}
+                              title={paper.title}
+                              preview
+                            />
+                          )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

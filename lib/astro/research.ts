@@ -200,6 +200,7 @@ export type ResearchResult = {
   preprintUrl?: string;
   citations?: number;
   video?: ResearchVideo;
+  videoPoster?: string;
 };
 
 async function arxivPapers(

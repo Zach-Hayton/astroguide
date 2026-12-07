@@ -97,6 +97,15 @@ async function rssResults(
           authors: [author || venue],
           summary: plainText(text(entry, 'description')),
           video: stream ? { kind: 'stream', url: stream } : undefined,
+          videoPoster:
+            type === 'videos'
+              ? sourceUrl(
+                  entry
+                    .getElementsByTagName('media:thumbnail')[0]
+                    ?.getAttribute('url') ?? '',
+                  'eso.org',
+                )
+              : undefined,
           keywords: Array.from(
             entry.getElementsByTagName('category'),
             (category) => category.textContent ?? '',
@@ -121,6 +130,7 @@ async function nasaVideos(
   const data = (await response.json()) as {
     collection: {
       items: {
+        links?: { href: string; render?: string; rel?: string }[];
         data: {
           nasa_id: string;
           title: string;
@@ -133,7 +143,7 @@ async function nasaVideos(
       }[];
     };
   };
-  return data.collection.items.flatMap(({ data: [entry] }) => {
+  return data.collection.items.flatMap(({ data: [entry], links }) => {
     if (!entry?.nasa_id || !entry.title || entry.media_type !== 'video')
       return [];
     return [
@@ -144,6 +154,14 @@ async function nasaVideos(
         title: entry.title,
         venue: 'NASA Video',
         video: { kind: 'nasa', id: entry.nasa_id },
+        videoPoster: sourceUrl(
+          links?.find(
+            (link) => link.render === 'image' && link.rel === 'preview',
+          )?.href ??
+            links?.find((link) => link.render === 'image')?.href ??
+            '',
+          'images-assets.nasa.gov',
+        ),
         type: 'videos',
         authors: [entry.secondary_creator || 'NASA'],
         date: dateOnly(entry.date_created ?? ''),
@@ -181,6 +199,7 @@ async function youtubeVideos(
           url: 'https://www.youtube.com/watch?v=' + videoId,
           title,
           venue: channel.name,
+          videoPoster: 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg',
           video: {
             kind: 'youtube',
             url: 'https://www.youtube-nocookie.com/embed/' + videoId,

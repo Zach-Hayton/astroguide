@@ -2763,3 +2763,41 @@ select:focus-visible {
   border-radius: 10px;
   background: #000;
 }
+
+.research-papers > .research-video-card {
+  position: relative;
+}
+
+.research-video-card .research-paper-title {
+  visibility: hidden;
+}
+
+.research-video-preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: #070e17 center / cover no-repeat;
+}
+
+.research-video-preview > svg {
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 65%);
+  color: white;
+}
+
+.research-video-preview .research-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  object-fit: contain;
+}
