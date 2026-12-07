@@ -50,9 +50,11 @@ export default function Tonight() {
     [selected, setSelected] = useState(''),
     [planned, setPlanned] = useState<string[]>([]);
   useEffect(() => {
-    const d = new Date();
-    d.setHours(21, 0, 0, 0);
-    setWhen(localInput(d));
+    const frame = window.requestAnimationFrame(() => {
+      const d = new Date();
+      d.setHours(21, 0, 0, 0);
+      setWhen(localInput(d));
+    });
     loadDataset()
       .then(setData)
       .catch(() =>
@@ -70,6 +72,7 @@ export default function Tonight() {
     window.addEventListener('astroguide-catalog', sync);
     window.addEventListener('storage', sync);
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener('astroguide-catalog', sync);
       window.removeEventListener('storage', sync);
     };
@@ -106,7 +109,7 @@ export default function Tonight() {
           minute: '2-digit',
         })
       : 'No crossing in the next 24 hours';
-  const zone = when ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+  const zone = when ? new Intl.DateTimeFormat().resolvedOptions().timeZone : '';
   async function plan(t: SkyTarget) {
     try {
       await discover(t.object.id, t.object.name, t.object.type);
@@ -144,7 +147,7 @@ export default function Tonight() {
           setPlace(name); setLat(String(latitude)); setLon(String(longitude));
         }} />
         <div className="observing-controls">
-          <label>
+          <label htmlFor="observing-place">
             <span>
               <MapPin size={15} /> Observing place
             </span>
@@ -159,7 +162,7 @@ export default function Tonight() {
                 }
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger id="observing-place">
                 <SelectValue>{place === 'custom' ? 'Custom coordinates' : place}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -278,9 +281,12 @@ export default function Tonight() {
                 <svg
                   className="observing-chart"
                   viewBox="0 0 460 460"
-                  role="img"
-                  aria-label="Sky chart with north up and east left. Center is directly overhead. Select targets in the list for keyboard access."
+                  aria-labelledby="observing-chart-title"
                 >
+                  <title id="observing-chart-title">
+                    Sky chart with north up and east left. Center is directly
+                    overhead. Select targets in the list for keyboard access.
+                  </title>
                   <defs>
                     <radialGradient id="sky-field">
                       <stop stopColor="#112b42" />
@@ -479,9 +485,9 @@ export default function Tonight() {
               </section>
             </div>
             {notice && (
-              <p role="status" className="observing-notice">
+              <output className="observing-notice block">
                 {notice} <Link href="/catalog">Open catalog →</Link>
-              </p>
+              </output>
             )}
             <section className="moon-events">
               <div className="panel-heading">
