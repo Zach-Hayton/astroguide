@@ -2319,3 +2319,163 @@ select:focus-visible {
   .l2-explorer .explorer-status > span:nth-child(2), .l2-explorer .explorer-status > a { display: none; }
   .l2-explorer .l2-information { padding: 6px; }
 }
+
+/* Astronomy search */
+.site-header nav {
+  gap: clamp(12px, 3vw, 38px);
+}
+
+@media (max-width: 760px) {
+  .site-header {
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding-top: 12px;
+  }
+
+  .site-header nav {
+    order: 1;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .site-header nav a {
+    height: 44px;
+    white-space: nowrap;
+  }
+}
+
+.explorer-research-link,
+.object-research-link {
+  color: #a9becd;
+  font-size: 13px;
+}
+
+.object-research-link {
+  display: block;
+  margin: 0 18px 10px;
+  overflow-wrap: anywhere;
+}
+
+.l2-explorer .header-right > .explorer-research-link {
+  display: inline-flex;
+}
+
+.research-page {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: clamp(35px, 7vw, 85px) clamp(20px, 5vw, 40px) 80px;
+}
+
+.research-page h1 {
+  margin: 0 0 24px;
+  font-size: clamp(36px, 7vw, 66px);
+  line-height: 1.05;
+}
+
+.research-form label {
+  display: block;
+  margin-bottom: 8px;
+  color: #b8c7d4;
+}
+
+.research-form > div {
+  display: flex;
+  gap: 10px;
+}
+
+.research-form input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #38505d;
+  border-radius: 8px;
+  background: #0b1521;
+  color: #e7edf4;
+  padding: 10px 14px;
+}
+
+.research-form button {
+  white-space: nowrap;
+}
+
+.research-overview,
+.research-papers li {
+  margin: 24px 0;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid #263849;
+  border-radius: 14px;
+  background: #0b1521;
+}
+
+.research-page h2,
+.research-page h3 {
+  margin: 0;
+}
+
+.research-page p,
+.research-status {
+  display: block;
+  margin: 8px 0 0;
+  color: #b8c7d4;
+  line-height: 1.6;
+}
+
+.research-overview dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.research-overview dt {
+  color: #a9becd;
+  font-size: 13px;
+}
+
+.research-overview dd {
+  margin: 4px 0 0;
+}
+
+.research-links,
+.research-results-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.research-links {
+  margin-top: 10px;
+  color: #a9becd;
+  font-size: 14px;
+}
+
+.research-results-heading {
+  justify-content: space-between;
+}
+
+.research-links a,
+.research-results-heading a {
+  color: #a7dfce;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.research-page a svg {
+  display: inline;
+  vertical-align: middle;
+}
+
+.research-papers {
+  list-style: none;
+  padding: 0;
+}
+
+.research-papers li {
+  margin: 12px 0;
+}
+
+.research-papers h3 a:hover {
+  text-decoration: underline;
+}
