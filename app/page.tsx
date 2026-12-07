@@ -21,16 +21,9 @@ export default function Home() {
               <br />
               Go <em>everywhere.</em>
             </h1>
-            <p className="hero-description">
-              From our pale blue dot to the stars that shape our sky. Follow
-              your curiosity into the cosmos.
-            </p>
             <Link href="/explore" className="primary-button">
               Enter the explorer <ArrowUpRight size={20} />
             </Link>
-            <span className="hero-note">
-              No account needed. Just curiosity.
-            </span>
           </div>
           <div className="earth-caption">
             <span className="crosshair">+</span>
@@ -116,7 +109,6 @@ export default function Home() {
           <Link href="/science">
             The science behind the view <ArrowUpRight size={14} />
           </Link>
-          <span>Made for curious minds.</span>
         </footer>
       </main>
     </LandingJourney>
