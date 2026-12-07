@@ -133,8 +133,12 @@ export default function Tonight() {
             <h1>Your sky, tonight.</h1>
             <p>Find a direction. Pick a target. Make a plan.</p>
           </div>
-          <Link href="/catalog" className="secondary-button">
-            <Bookmark size={17} /> My observation plans
+          <Link
+            href="/catalog"
+            className="secondary-button inline-flex items-center gap-2"
+          >
+            <Bookmark size={17} className="shrink-0" aria-hidden="true" />
+            My observation plans
           </Link>
         </div>
         <LocationSearch onSelect={(name, latitude, longitude) => {
