@@ -2946,3 +2946,130 @@ select:focus-visible {
     flex: 0 0 min(65vw, 210px);
   }
 }
+
+
+/* Calculator */
+
+.calculator-content {
+  max-width: 850px;
+  margin: 30px auto;
+}
+
+.calculator-modes {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.calculator-modes button {
+  padding: 12px 25px;
+  background: #0c1722;
+  color: #d9e7ef;
+  border: 1px solid #294052;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.calculator-modes button.selected {
+  background: #b4e7df;
+  color: #07151a;
+  border-color: #b4e7df;
+}
+
+.calculator-modes button:hover {
+  border-color: #b4e7df;
+}
+
+.calculator-content label {
+  display: block;
+  margin-top: 18px;
+  margin-bottom: 6px;
+}
+
+.calculator-content input,
+.calculator-content select {
+  display: block;
+  padding: 10px;
+  margin-bottom: 12px;
+  background: #0c1722;
+  color: #d9e7ef;
+  border: 1px solid #294052;
+  border-radius: 5px;
+}
+
+.calculator-content input {
+  width: 100%;
+  max-width: 350px;
+}
+
+.calculator-content button {
+  cursor: pointer;
+}
+
+.calculator-content button:not(.calculator-modes button) {
+  padding: 12px 25px;
+  background: #b4e7df;
+  color: #07151a;
+  border: 1px solid #b4e7df;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.calculator-content button:not(.calculator-modes button):hover {
+  background: #d0f3ed;
+}
+
+.calculator-result {
+  width: 100%;
+  max-width: 615px;
+  padding: 15px;
+  margin-top: 15px;
+  background: #0c1722;
+  color: #d9e7ef;
+  border: 1px solid #294052;
+  border-radius: 5px;
+}
+
+.calculator-content {
+  text-align: center;
+}
+
+.calculator-modes {
+  justify-content: center;
+}
+
+.calculator-content label {
+  text-align: left;
+  width: 350px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.calculator-content input,
+.calculator-content select {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.calculator-content input {
+  text-align: left;
+}
+
+.calculator-result {
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
+}
+
+.calculator-page .catalog-intro {
+  justify-content: center;
+  text-align: center;
+}
+
+.calculator-content select {
+  margin-top: 10px;
+  margin-bottom: 25px;
+}
+
+
