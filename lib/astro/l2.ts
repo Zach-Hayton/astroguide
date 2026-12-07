@@ -1,17 +1,9 @@
 // Educational rotating-frame geometry, in millions of kilometers.
 // Halo paths are illustrative, not numerically propagated flight trajectories.
-export const EARTH_SUN_MKM = 149.5978707;
 export const EARTH_RADIUS_MKM = 0.006371;
 export const L2_DISTANCE_MKM = 1.5;
-export const ANNUAL_DISPLAY_SECONDS = 900;
-export const L2_HANDOFF_DISTANCE_MKM = 10;
+const ANNUAL_DISPLAY_SECONDS = 900;
 export const HALO_ANGULAR_SPEED = (4 * Math.PI) / ANNUAL_DISPLAY_SECONDS;
-export type L2CameraHandoff = {
-  target: [number, number, number];
-  offset: [number, number, number];
-  phase: number;
-  running: boolean;
-};
 export type ObservatoryId = 'jwst' | 'roman';
 export const observatories = {
   jwst: {
@@ -66,19 +58,6 @@ export function haloOffset(
     0.18 * Math.cos(2 * t),
     y * Math.cos(tilt) - z * Math.sin(tilt),
     y * Math.sin(tilt) + z * Math.cos(tilt),
-  ];
-}
-export function haloPosition(
-  id: ObservatoryId,
-  phase: number,
-  annualPhase: number,
-): [number, number, number] {
-  const [dx, y, z] = haloOffset(id, phase);
-  const x = L2_DISTANCE_MKM + dx;
-  return [
-    x * Math.cos(annualPhase) - z * Math.sin(annualPhase),
-    y,
-    x * Math.sin(annualPhase) + z * Math.cos(annualPhase),
   ];
 }
 export const journeyDistance = (progress: number) =>

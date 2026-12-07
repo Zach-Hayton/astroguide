@@ -26,17 +26,17 @@ import {
   L2_DISTANCE_MKM,
   haloOffset,
   observatories,
-  type L2CameraHandoff,
+  journeyDistance,
+  smooth,
   type ObservatoryId,
 } from '@/lib/astro/l2';
 export type ViewCommand = {
   serial: number;
-  type: 'object' | 'overview' | 'zoom' | 'light' | 'depth' | 'l2-exit';
+  type: 'object' | 'overview' | 'zoom' | 'light' | 'depth' | 'l2';
   object?: SpaceObject;
   factor?: number;
   from?: Vec3;
   to?: Vec3;
-  l2Camera?: L2CameraHandoff;
 };
 export type LightState = { from: Vec3; to: Vec3; progress: number } | null;
 type Props = {
@@ -51,7 +51,9 @@ type Props = {
   light: LightState;
   onSelect: (o: SpaceObject) => void;
   onSelectObservatory: (id: ObservatoryId) => void;
-  onSelectL2: (motion: Pick<L2CameraHandoff, 'phase' | 'running'>) => void;
+  onSelectL2: () => void;
+  journeyProgress?: number;
+  onReady?: () => void;
   onDistance: (s: string) => void;
 };
 // Representative cinematic radii, deliberately separate from catalog measurements.
@@ -83,6 +85,7 @@ export default function SpaceViewport(props: Props) {
       setError(
         'Your browser could not start the 3D view. Enable hardware acceleration, then reload. You can still search objects and read their details.',
       );
+      latest.current.onReady?.();
       return;
     }
     renderer.setClearColor('#03070d');
@@ -273,18 +276,13 @@ export default function SpaceViewport(props: Props) {
       spacecraftLight,
     );
     let haloPhase = 0;
-    let haloRunning = true;
     const l2Marker = document.createElement('button');
     l2Marker.type = 'button';
     l2Marker.className = 'space-l2-marker';
-    l2Marker.setAttribute('aria-label', 'Focus on Lagrange Point 2');
+    l2Marker.setAttribute('aria-label', 'Open Lagrange Point 2 information');
     l2Marker.title = 'Lagrange Point 2';
     l2Marker.style.display = 'none';
-    l2Marker.onclick = () =>
-      latest.current.onSelectL2({
-        phase: haloPhase,
-        running: haloRunning,
-      });
+    l2Marker.onclick = () => latest.current.onSelectL2();
     overlay.appendChild(l2Marker);
     const l2Point = new T.Vector3(L2_DISTANCE_MKM * kmPerMkm, 0, 0);
     const guidesL2 = (['jwst', 'roman'] as const).map((id) => {
@@ -784,6 +782,9 @@ export default function SpaceViewport(props: Props) {
         goalPhi = 1.15;
       }
     }
+    let ready = false;
+    let movingThroughJourney = latest.current.journeyProgress !== undefined;
+    const l2Focus = new T.Vector3();
     function animate(time: number) {
       if (disposed) return;
       raf = requestAnimationFrame(animate);
@@ -821,25 +822,16 @@ export default function SpaceViewport(props: Props) {
         lastCmd = p.command.serial;
         const cmd = p.command;
         if (cmd.type === 'object' && cmd.object) fly(cmd.object);
-        if (cmd.type === 'l2-exit' && cmd.l2Camera) {
-          const handoff = cmd.l2Camera;
-          const offset = v(handoff.offset).applyQuaternion(l2Rotation);
-          goalTarget
-            .copy(
-              v(handoff.target)
-                .multiplyScalar(kmPerMkm)
-                .applyQuaternion(l2Rotation),
-            )
-            .add(v(position(startObj, p.date)));
-          target.copy(goalTarget);
-          goalLogR = logR = Math.log(offset.length() * kmPerMkm);
-          goalTheta = theta = Math.atan2(offset.x, offset.z);
-          goalPhi = phi = Math.acos(
-            T.MathUtils.clamp(offset.y / offset.length(), -0.999, 0.999),
-          );
+        if (cmd.type === 'l2') {
           follow = null;
-          haloPhase = handoff.phase;
-          haloRunning = handoff.running;
+          goalTarget.copy(
+            l2Focus
+              .copy(v(position(startObj, p.date)))
+              .add(
+                new T.Vector3(0.9 * kmPerMkm, 0, 0).applyQuaternion(l2Rotation),
+              ),
+          );
+          goalLogR = Math.log(3.8 * kmPerMkm);
         }
         if (cmd.type === 'zoom') {
           if (p.mode === 'sky')
@@ -912,6 +904,20 @@ export default function SpaceViewport(props: Props) {
           .addScaledVector(forward, a * pace)
           .addScaledVector(right, b * pace);
         goalTarget.y += c * pace;
+      }
+      const journey = p.journeyProgress;
+      if (journey !== undefined && (journey < 1 || movingThroughJourney)) {
+        movingThroughJourney = journey < 1;
+        follow = null;
+        goalTarget
+          .copy(v(position(startObj, p.date)))
+          .add(
+            l2Focus
+              .set(0.75 * kmPerMkm * smooth((journey - 0.45) / 0.55), 0, 0)
+              .applyQuaternion(l2Rotation),
+          );
+        target.copy(goalTarget);
+        goalLogR = logR = Math.log(journeyDistance(journey) * kmPerMkm);
       }
       if (follow && p.mode === 'space')
         goalTarget.copy(v(position(follow, p.date)));
@@ -1021,7 +1027,7 @@ export default function SpaceViewport(props: Props) {
         v(axis(saturn.o, p.date)).normalize(),
       );
       halos.visible = solar;
-      if (haloRunning && !reduced) {
+      if (!reduced) {
         haloPhase = (haloPhase + dt * HALO_ANGULAR_SPEED) % (2 * Math.PI);
       }
       halos.position.copy(earth.mesh.position);
@@ -1252,6 +1258,10 @@ export default function SpaceViewport(props: Props) {
         );
       }
       renderer.render(scene, camera);
+      if (!ready) {
+        ready = true;
+        p.onReady?.();
+      }
     }
     raf = requestAnimationFrame(animate);
     let drag = false,
