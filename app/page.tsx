@@ -1,3 +1,4 @@
+import ApodCard from '@/components/astro/apod-card';
 import Header from '@/components/astro/header';
 import HeroEarth from '@/components/astro/hero-earth';
 import LandingJourney from '@/components/astro/landing-journey';
@@ -62,17 +63,7 @@ export default function Home() {
               </div>
               <ArrowUpRight className="card-arrow" />
             </Link>
-            <Link
-              href="/explore?object=orion-nebula"
-              className="destination-card nebula-card"
-            >
-              <div>
-                <span className="eyebrow">LOOK A LITTLE DEEPER</span>
-                <h3>Beyond the familiar</h3>
-                <p>Nebulae, galaxies, and the edge of a black hole.</p>
-              </div>
-              <ArrowUpRight className="card-arrow" />
-            </Link>
+            <ApodCard />
             <Link
               href="/explore?light=1"
               className="destination-card light-card"
@@ -92,17 +83,6 @@ export default function Home() {
             </Link>
           </div>
         </section>
-        <div className="landing-credits">
-          Orion image:{' '}
-          <a
-            href="https://esahubble.org/images/heic0601a/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            NASA, ESA, M. Robberto (STScI/ESA) and the Hubble Space Telescope
-            Orion Treasury Project Team
-          </a>
-        </div>
         <footer className="site-footer">
           <span>ASTROGUIDE · FIVE FISH</span>
           <Link href="/science">
