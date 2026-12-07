@@ -13,7 +13,7 @@ export default async function SearchPage({
 
   return (
     <main>
-      <Header active="search" />
+      <Header />
       <SearchResults key={query} query={query} />
     </main>
   );

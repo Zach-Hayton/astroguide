@@ -1,6 +1,7 @@
 import { AccountLink } from './account-provider';
 import Link from '@/components/astro/site-link';
 import { Orbit } from 'lucide-react';
+import SiteSearch from './site-search';
 export default function Header({ active }: { active?: string }) {
   return (
     <header className="site-header">
@@ -10,15 +11,13 @@ export default function Header({ active }: { active?: string }) {
           astroguide<span className="brand-dot">.</span>
         </span>
       </Link>
+      <SiteSearch />
       <nav>
         <Link href="/" className={active === 'home' ? 'active' : ''}>
           Home
         </Link>
         <Link href="/explore" className={active === 'explore' ? 'active' : ''}>
           Explore
-        </Link>
-        <Link href="/search" className={active === 'search' ? 'active' : ''}>
-          Search
         </Link>
         <Link href="/tonight" className={active === 'tonight' ? 'active' : ''}>
           Tonight
