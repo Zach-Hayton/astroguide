@@ -4,7 +4,7 @@ import HeroEarth from '@/components/astro/hero-earth';
 import LandingJourney from '@/components/astro/landing-journey';
 import OrionDiagram from '@/components/astro/orion-diagram';
 import Link from '@/components/astro/site-link';
-import { ArrowUpRight, ArrowRight, MoveUpRight } from 'lucide-react';
+import { ArrowUpRight, ArrowRight } from 'lucide-react';
 export default function Home() {
   return (
     <LandingJourney>
@@ -36,9 +36,6 @@ export default function Home() {
           </div>
           <div className="hero-bottom">
             <span>01 / THE JOURNEY BEGINS</span>
-            <a href="#destinations" aria-label="Jump to destinations">
-              <MoveUpRight size={14} aria-hidden="true" />
-            </a>
           </div>
         </section>
         <section className="destinations" id="destinations">

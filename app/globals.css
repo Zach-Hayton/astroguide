@@ -272,12 +272,6 @@ select:focus-visible {
   letter-spacing: 1px;
   color: #8698a8;
 }
-.hero-bottom a {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  color: #d8e3ea;
-}
 .destinations {
   padding: 80px 6.5% 90px;
 }
