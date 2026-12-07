@@ -348,8 +348,9 @@ export default function Explorer({
         </div>
         <div className="header-right">
           <Link href="/tonight">Tonight</Link>
+          <Link className="explorer-research-link" href="/search">Search</Link>
           <Link href="/catalog">
-            <Bookmark size={15} /> My catalog
+            <Bookmark size={15} /> My Catalogue
           </Link>
           <button
               onClick={() => setImageOpen(true)}
@@ -379,6 +380,11 @@ export default function Explorer({
                 <PanelLeftClose size={17} />
               </button>
             </div>
+            {query.trim() && (
+              <Link className="object-research-link" href={`/search?q=${encodeURIComponent(query.trim())}`}>
+                Research “{query.trim()}”
+              </Link>
+            )}
             <Command shouldFilter={false} className="object-command">
               <CommandInput
                 value={query}
