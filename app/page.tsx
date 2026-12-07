@@ -4,7 +4,7 @@ import HeroEarth from '@/components/astro/hero-earth';
 import LandingJourney from '@/components/astro/landing-journey';
 import OrionDiagram from '@/components/astro/orion-diagram';
 import Link from '@/components/astro/site-link';
-import { ArrowUpRight, ArrowRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 export default function Home() {
   return (
     <LandingJourney>
@@ -43,9 +43,6 @@ export default function Home() {
             <div>
               <h2>Where will curiosity take you?</h2>
             </div>
-            <Link href="/explore">
-              Explore the universe <ArrowRight size={17} />
-            </Link>
           </div>
           <div className="destination-grid">
             <Link
