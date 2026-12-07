@@ -1,13 +1,11 @@
 'use client';
 
+import FunctionalCalculator from './functional-calculator';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import {
-  calculate,
   calculateAstrophysics,
   GRAVITATIONAL_CONSTANT,
   LIGHT_SPEED_M_S,
-  type AngleUnit,
-  type Calculation,
   type ScientificResult,
 } from '@/lib/astro/calculator';
 import {
@@ -294,157 +292,6 @@ function ScientificForm({
             </li>
           ))}
         </ul>
-      )}
-    </form>
-  );
-}
-
-const operations = {
-  add: 'Add (+)',
-  subtract: 'Subtract (−)',
-  multiply: 'Multiply (×)',
-  divide: 'Divide (÷)',
-  power: 'Power (xʸ)',
-  sqrt: 'Square root (√x)',
-  ln: 'Natural logarithm (ln)',
-  log10: 'Logarithm (base 10)',
-  exp: 'Exponential (eˣ)',
-  sin: 'Sine',
-  cos: 'Cosine',
-  tan: 'Tangent',
-} satisfies Record<Calculation['operation'], string>;
-type Operation = keyof typeof operations;
-
-function FunctionalCalculator() {
-  const [operation, setOperation] = useState<Operation>('add');
-  const [first, setFirst] = useState('');
-  const [second, setSecond] = useState('');
-  const [angleUnit, setAngleUnit] = useState<AngleUnit>('degrees');
-  const [result, setResult] = useState<number>();
-  const [error, setError] = useState('');
-  const binary =
-    operation === 'add' ||
-    operation === 'subtract' ||
-    operation === 'multiply' ||
-    operation === 'divide' ||
-    operation === 'power';
-  const trig =
-    operation === 'sin' || operation === 'cos' || operation === 'tan';
-
-  function clearResult() {
-    setResult(undefined);
-    setError('');
-  }
-
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    clearResult();
-    try {
-      const operand = numberFrom(first, 'First number');
-      if (binary) {
-        const operands: [number, number] = [
-          operand,
-          numberFrom(second, 'Second number'),
-        ];
-        setResult(
-          calculate(
-            operation === 'power'
-              ? { mode: 'scientific', operation, operands }
-              : { mode: 'functional', operation, operands },
-          ),
-        );
-      } else if (trig) {
-        setResult(
-          calculate({
-            mode: 'scientific',
-            operation,
-            operands: [operand],
-            angleUnit,
-          }),
-        );
-      } else {
-        setResult(
-          calculate({ mode: 'scientific', operation, operands: [operand] }),
-        );
-      }
-    } catch (problem) {
-      setError(
-        problem instanceof Error ? problem.message : 'Calculation failed.',
-      );
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="calculator-form" noValidate>
-      <label htmlFor="calculator-operation">Operation</label>
-      <select
-        id="calculator-operation"
-        value={operation}
-        onChange={(event) => {
-          setOperation(event.target.value as Operation);
-          clearResult();
-        }}
-      >
-        {Object.entries(operations).map(([id, label]) => (
-          <option key={id} value={id}>
-            {label}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="calculator-first">
-        {trig ? 'Angle' : binary ? 'First number' : 'Number'}
-      </label>
-      <input
-        id="calculator-first"
-        type="number"
-        step="any"
-        value={first}
-        onChange={(event) => {
-          setFirst(event.target.value);
-          clearResult();
-        }}
-      />
-      {binary && (
-        <>
-          <label htmlFor="calculator-second">Second number</label>
-          <input
-            id="calculator-second"
-            type="number"
-            step="any"
-            value={second}
-            onChange={(event) => {
-              setSecond(event.target.value);
-              clearResult();
-            }}
-          />
-        </>
-      )}
-      {trig && (
-        <>
-          <label htmlFor="calculator-angle-unit">Angle unit</label>
-          <select
-            id="calculator-angle-unit"
-            value={angleUnit}
-            onChange={(event) => {
-              setAngleUnit(event.target.value as AngleUnit);
-              clearResult();
-            }}
-          >
-            <option value="degrees">Degrees</option>
-            <option value="radians">Radians</option>
-          </select>
-        </>
-      )}
-      <button type="submit">Calculate</button>
-      {error && (
-        <p role="alert" className="calculator-result calculator-error">
-          {error}
-        </p>
-      )}
-      {result !== undefined && (
-        <output className="calculator-result">
-          Result <strong>{Number(result.toPrecision(12)).toString()}</strong>
-        </output>
       )}
     </form>
   );
