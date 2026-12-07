@@ -10,8 +10,8 @@ import {
   EquatorFromVector,
   Illumination,
   SearchRiseSet,
-  SearchMoonQuarter,
-  NextMoonQuarter,
+  MoonPhase,
+  SearchMoonPhase,
 } from 'astronomy-engine';
 import {
   PLANETS,
@@ -102,18 +102,28 @@ export function observingSky(
     sunrise: SearchRiseSet(Body.Sun, observer, 1, date, 1)?.date ?? null,
   };
 }
+const moonPhaseNames = [
+  'New Moon',
+  'Waxing crescent',
+  'First quarter',
+  'Waxing gibbous',
+  'Full Moon',
+  'Waning gibbous',
+  'Last quarter',
+  'Waning crescent',
+] as const;
+
 export function moonEvents(date: Date) {
-  let q = SearchMoonQuarter(date);
   const result = [];
-  for (let i = 0; i < 6; i++) {
-    result.push({
-      name: ['New Moon', 'First quarter', 'Full Moon', 'Last quarter'][
-        q.quarter
-      ],
-      quarter: q.quarter,
-      date: q.time.date,
-    });
-    q = NextMoonQuarter(q);
+  let phase = Math.ceil(MoonPhase(date) / 45) % moonPhaseNames.length;
+  let start = date;
+  for (let i = 0; i < moonPhaseNames.length; i++) {
+    const time = SearchMoonPhase(phase * 45, start, 10);
+    if (!time) break;
+
+    result.push({ name: moonPhaseNames[phase], phase, date: time.date });
+    phase = (phase + 1) % moonPhaseNames.length;
+    start = time.date;
   }
   return result;
 }

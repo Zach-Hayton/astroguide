@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Check,
   MapPin,
-  Moon,
   CalendarDays,
   Compass,
   Bookmark,
@@ -497,15 +496,21 @@ export default function Tonight() {
               <div className="moon-event-grid">
                 {result.events.map((e) => (
                   <article key={e.date.toISOString()}>
-                    <Moon size={24} className={'phase-' + e.quarter} />
+                    <span
+                      className="moon-phase-icon"
+                      data-phase={e.phase}
+                      aria-hidden="true"
+                    />
                     <h3>{e.name}</h3>
                     <p>{time(e.date)}</p>
                     <small>
-                      {e.quarter === 0
+                      {e.phase === 0
                         ? 'Less moonlight around this date.'
-                        : e.quarter === 2
+                        : e.phase === 4
                           ? 'A bright Moon can wash out faint objects.'
-                          : 'Explore the boundary between lunar day and night.'}
+                          : e.phase < 4
+                            ? 'The illuminated portion is growing.'
+                            : 'The illuminated portion is shrinking.'}
                     </small>
                     <button onClick={() => setWhen(localInput(e.date))}>
                       View sky at this time <ArrowUpRight size={14} />
