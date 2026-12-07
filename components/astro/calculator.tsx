@@ -4,7 +4,6 @@ import FunctionalCalculator from './functional-calculator';
 import { createElement, useEffect, useState, type SubmitEvent } from 'react';
 import {
   calculateAstrophysics,
-  GRAVITATIONAL_CONSTANT,
   LIGHT_SPEED_M_S,
   type ScientificResult,
 } from '@/lib/astro/calculator';
@@ -361,11 +360,11 @@ function ScientificForm({
           ))}
         </output>
       )}
-      <p className="calculator-note">
-        G = {GRAVITATIONAL_CONSTANT.toExponential(5)} m³ kg⁻¹ s⁻²
-        {equation === 'eddington' &&
-          ` · c = ${LIGHT_SPEED_M_S.toLocaleString('en-US')} m/s`}
-      </p>
+      {equation === 'eddington' && (
+        <p className="calculator-note">
+          c = {LIGHT_SPEED_M_S.toLocaleString('en-US')} m/s
+        </p>
+      )}
       {body && (
         <ul className="calculator-sources">
           {body.sources.map((url, index) => (
