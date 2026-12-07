@@ -13,7 +13,6 @@ import {
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, Stars } from '@react-three/drei';
 import {
-  Box3,
   Group,
   PerspectiveCamera,
   PMREMGenerator,
@@ -39,6 +38,7 @@ import {
   type ObservatoryId,
 } from '@/lib/astro/l2';
 import type { ViewCommand } from './space-viewport';
+import { frameObservatoryModel } from '@/lib/astro/observatory-model';
 type Props = {
   command: ViewCommand;
   selected: ObservatoryId | null;
@@ -47,6 +47,7 @@ type Props = {
   locked?: boolean;
   onReady?: () => void;
   onZoomOut?: (camera: L2CameraHandoff) => void;
+  initialMotion?: Pick<L2CameraHandoff, 'phase' | 'running'>;
   labels: boolean;
   lines: boolean;
 };
@@ -81,24 +82,12 @@ function Spacecraft({
     draco.setDecoderPath('/models/draco/');
     loader.setDRACOLoader(draco);
   });
-  const { scene, scale, center } = useMemo(() => {
-    const scene = gltf.scene.clone(true);
-    const bounds = new Box3().setFromObject(scene);
-    const size = bounds.getSize(new Vector3());
-    return {
-      scene,
-      center: bounds.getCenter(new Vector3()).negate(),
-      scale: 0.16 / Math.max(size.x, size.y, size.z),
-    };
-  }, [gltf]);
-  useEffect(onReady, [onReady]);
-  return (
-    <group scale={scale} rotation={[0.3, -0.5, 0.15]}>
-      <group position={center}>
-        <primitive object={scene} dispose={null} />
-      </group>
-    </group>
+  const model = useMemo(
+    () => frameObservatoryModel(gltf.scene.clone(true), 0.16),
+    [gltf],
   );
+  useEffect(onReady, [onReady]);
+  return <primitive object={model} dispose={null} />;
 }
 class AssetBoundary extends Component<
   { children: ReactNode; onError: () => void },
@@ -204,6 +193,7 @@ function Scene({
   labels,
   lines,
   onZoomOut,
+  initialMotion,
   running,
   attempts,
   onStatus,
@@ -214,7 +204,7 @@ function Scene({
 }) {
   const frame = useRef<Group>(null);
   const annual = useRef(0),
-    phase = useRef(0);
+    phase = useRef(initialMotion?.phase ?? 0);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const get = useThree((state) => state.get);
   const reduced = useRef(false);
@@ -231,7 +221,7 @@ function Scene({
       environment.dispose();
     };
   }, [get]);
-  const wasIntro = useRef(journeyProgress !== undefined);
+  const wasIntro = useRef(journeyProgress !== undefined && journeyProgress < 1);
   const handedOff = useRef(false);
   useEffect(() => {
     const m = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -459,7 +449,7 @@ function LinePath({ points, color }: { points: Vector3[]; color: string }) {
   );
 }
 export default function L2Viewport(props: Props) {
-  const [running, setRunning] = useState(true);
+  const [running, setRunning] = useState(props.initialMotion?.running ?? true);
   const [attempts, setAttempts] = useState({ jwst: 0, roman: 0 });
   const [status, setStatus] = useState<Record<ObservatoryId, string>>({
     jwst: 'loading',

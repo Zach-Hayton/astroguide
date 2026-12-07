@@ -117,6 +117,7 @@ export default function Explorer({
 }) {
   const [l2DetailsOpen, setL2DetailsOpen] = useState(false);
   const [l2View, setL2View] = useState(!!journey);
+  const [l2Motion, setL2Motion] = useState<Pick<L2CameraHandoff, 'phase' | 'running'>>();
   const [observatory, setObservatory] = useState<ObservatoryId | null>(null);
   const selectObservatory = (id: ObservatoryId) => {
     setObservatory(id);
@@ -241,10 +242,17 @@ export default function Explorer({
       )
     : category === 'solar';
   function focusL2() {
+    setL2Motion(undefined);
     setMode('space');
     setL2View(true);
     setObservatory(null);
     send({ type: 'object', object: PLANETS[3] });
+  }
+  function openObservatory(id: ObservatoryId, motion: Pick<L2CameraHandoff, 'phase' | 'running'>) {
+    setL2Motion(motion);
+    setMode('space');
+    setL2View(true);
+    selectObservatory(id);
   }
   function leaveL2(camera: L2CameraHandoff) {
     const earth = PLANETS.find((object) => object.id === 'earth')!;
@@ -538,6 +546,7 @@ export default function Explorer({
               locked={journey?.locked}
               onReady={journey?.onReady}
               onZoomOut={data ? leaveL2 : undefined}
+              initialMotion={l2Motion}
               labels={labels}
               lines={lines}
             />
@@ -553,6 +562,7 @@ export default function Explorer({
               command={command}
               light={light}
               onSelect={choose}
+              onSelectObservatory={openObservatory}
               onDistance={setCameraDistance}
             />
           ) : (
@@ -586,8 +596,8 @@ export default function Explorer({
                 ? 'Drag to look around · Scroll to magnify'
                 : l2View
                   ? 'JWST and Roman · Illustrative halo paths'
-                  : selected.id === 'earth' && lines
-                    ? 'JWST and NGRST · Illustrative halo paths and velocity arrows'
+                  : selected.id === 'earth'
+                    ? 'JWST and NGRST · Illustrative halo orbits'
                     : selected.subtitle}
             </p>
           </div>
