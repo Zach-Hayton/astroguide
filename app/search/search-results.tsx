@@ -18,6 +18,30 @@ export default function SearchResults({ query }: { query: string }) {
   );
   const [papers, setPapers] = useState<Papers>();
   const [papersFailed, setPapersFailed] = useState(false);
+  const [contentType, setContentType] = useState('all');
+  const [author, setAuthor] = useState('');
+  const [sort, setSort] = useState('relevance');
+
+  const authorQuery = author.trim().toLowerCase();
+  const visiblePapers =
+    papers?.filter(
+      (paper) =>
+        (contentType === 'all' || paper.type === contentType) &&
+        (!authorQuery ||
+          paper.authors.some((name) =>
+            name.toLowerCase().includes(authorQuery),
+          )),
+    ) ?? [];
+  if (sort === 'citations') {
+    visiblePapers.sort((a, b) => (b.citations ?? -1) - (a.citations ?? -1));
+  } else if (sort === 'newest' || sort === 'oldest') {
+    visiblePapers.sort((a, b) => {
+      if (!a.date || !b.date) return Number(!a.date) - Number(!b.date);
+      return sort === 'newest'
+        ? b.date.localeCompare(a.date)
+        : a.date.localeCompare(b.date);
+    });
+  }
 
   useEffect(() => {
     if (!query) return;
@@ -125,18 +149,57 @@ export default function SearchResults({ query }: { query: string }) {
                 Search NASA ADS <ArrowUpRight size={14} />
               </a>
             </div>
+            <fieldset
+              className="research-filters"
+              aria-label="Research result controls"
+            >
+              <label>
+                Content type
+                <select
+                  value={contentType}
+                  onChange={(event) => setContentType(event.target.value)}
+                >
+                  <option value="all">All content</option>
+                  <option value="journal">Journal articles</option>
+                  <option value="preprint">arXiv papers</option>
+                </select>
+              </label>
+              <label>
+                Author
+                <input
+                  type="search"
+                  value={author}
+                  onChange={(event) => setAuthor(event.target.value)}
+                  placeholder="Filter by name"
+                />
+              </label>
+              <label>
+                Sort by
+                <select
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value)}
+                >
+                  <option value="relevance">Relevance</option>
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="citations">Most cited</option>
+                </select>
+              </label>
+            </fieldset>
             <output className="research-status">
               {papersFailed
                 ? 'Research results are temporarily unavailable.'
                 : !papers
                   ? 'Looking up research papers…'
-                  : papers.items.length === 0
+                  : papers.length === 0
                     ? 'No papers found. Try a different name or a shorter phrase.'
-                    : `${papers.items.length} astronomy results from ${papers.source}`}
+                    : visiblePapers.length === 0
+                      ? 'No results match these filters.'
+                      : `Showing ${visiblePapers.length} of ${papers.length} results`}
             </output>
-            {papers && papers.items.length > 0 && (
+            {visiblePapers.length > 0 && (
               <ul className="research-papers">
-                {papers.items.map((paper) => (
+                {visiblePapers.map((paper) => (
                   <li key={paper.url}>
                     <h3>
                       <a href={paper.url} target="_blank" rel="noreferrer">
@@ -146,11 +209,31 @@ export default function SearchResults({ query }: { query: string }) {
                     <div className="research-links">
                       <span>
                         {paper.venue}
-                        {paper.year && ` · ${paper.year}`}
+                        {paper.date && (
+                          <>
+                            {' '}
+                            · <time dateTime={paper.date}>{paper.date}</time>
+                          </>
+                        )}
                       </span>
-                      {paper.publication && (
+                      {paper.citations !== undefined && (
+                        <span>
+                          {paper.citations.toLocaleString('en-US')} Crossref
+                          citations
+                        </span>
+                      )}
+                      {paper.preprintUrl && (
                         <a
-                          href={paper.publication}
+                          href={paper.preprintUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          arXiv copy <ArrowUpRight size={14} />
+                        </a>
+                      )}
+                      {paper.type === 'preprint' && paper.doi && (
+                        <a
+                          href={`https://doi.org/${encodeURI(paper.doi)}`}
                           target="_blank"
                           rel="noreferrer"
                         >
@@ -158,6 +241,9 @@ export default function SearchResults({ query }: { query: string }) {
                         </a>
                       )}
                     </div>
+                    {paper.authors.length > 0 && (
+                      <p>{paper.authors.join(', ')}</p>
+                    )}
                     {paper.summary && <p>{paper.summary}</p>}
                   </li>
                 ))}

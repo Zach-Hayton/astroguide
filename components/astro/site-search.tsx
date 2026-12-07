@@ -37,7 +37,7 @@ export default function SiteSearch() {
           name="q"
           aria-label="Search astronomy"
           aria-keyshortcuts="Control+I"
-          placeholder="Search astronomy"
+          placeholder="Search"
           maxLength={120}
           required
         />

@@ -184,7 +184,23 @@ export async function topicOverview(
   };
 }
 
-async function arxivPapers(query: string, signal: AbortSignal) {
+export type ResearchResult = {
+  url: string;
+  title: string;
+  venue: string;
+  type: 'journal' | 'preprint';
+  authors: string[];
+  date: string;
+  summary: string;
+  doi?: string;
+  preprintUrl?: string;
+  citations?: number;
+};
+
+async function arxivPapers(
+  query: string,
+  signal: AbortSignal,
+): Promise<ResearchResult[]> {
   const response = await fetch(
     '/api/research?' + new URLSearchParams({ q: query }),
     { signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]) },
@@ -218,11 +234,14 @@ async function arxivPapers(query: string, signal: AbortSignal) {
           url: `https://arxiv.org/abs/${id}`,
           title,
           venue: 'arXiv',
-          year: field('published').slice(0, 4),
+          type: 'preprint',
+          authors: Array.from(
+            entry.getElementsByTagNameNS(atom, 'name'),
+            (name) => name.textContent?.trim() ?? '',
+          ).filter(Boolean),
+          date: field('published').slice(0, 10),
           summary: field('summary').replace(/\s+/g, ' '),
-          publication: doi?.startsWith('10.')
-            ? `https://doi.org/${encodeURI(doi)}`
-            : undefined,
+          doi: doi?.startsWith('10.') ? doi.toLowerCase() : undefined,
         },
       ];
     },
@@ -232,7 +251,7 @@ async function arxivPapers(query: string, signal: AbortSignal) {
 async function crossrefPapers(
   query: string,
   signal: AbortSignal,
-): ReturnType<typeof arxivPapers> {
+): Promise<ResearchResult[]> {
   // Use ISSNs to keep ambiguous names such as Regulus within astronomy journals.
   const journals = [
     '0004-637X',
@@ -240,7 +259,8 @@ async function crossrefPapers(
     '2041-8213',
     '0067-0049', // ApJ, Letters, Supplement
     '0004-6361',
-    '1432-0746', // Astronomy & Astrophysics
+    '1432-0746', // Astronomy & Astrophysics (aanda.org)
+    '2397-3366', // Nature Astronomy (nature.com)
     '0035-8711',
     '1365-2966', // Monthly Notices of the Royal Astronomical Society
     '0004-6256',
@@ -252,7 +272,7 @@ async function crossrefPapers(
     filter:
       'type:journal-article,' +
       journals.map((issn) => 'issn:' + issn).join(','),
-    select: 'title,DOI,container-title,published',
+    select: 'title,DOI,container-title,published,author,is-referenced-by-count',
     rows: '10',
   }).toString();
   const response = await fetch(endpoint, {
@@ -265,6 +285,8 @@ async function crossrefPapers(
         DOI: string;
         title?: string[];
         'container-title'?: string[];
+        author?: { given?: string; family?: string; name?: string }[];
+        'is-referenced-by-count'?: number;
         published?: { 'date-parts'?: number[][] };
       }[];
     };
@@ -276,21 +298,58 @@ async function crossrefPapers(
       {
         title,
         url: `https://doi.org/${encodeURI(item.DOI)}`,
-        year: String(item.published?.['date-parts']?.[0]?.[0] ?? ''),
-        venue: item['container-title']?.[0] ?? 'Journal article',
+        type: 'journal',
+        authors: (item.author ?? [])
+          .map(
+            ({ given, family, name }) =>
+              name || [given, family].filter(Boolean).join(' '),
+          )
+          .filter(Boolean),
+        date: (item.published?.['date-parts']?.[0] ?? [])
+          .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0'))
+          .join('-'),
+        doi: item.DOI.toLowerCase(),
+        citations: item['is-referenced-by-count'],
+        venue:
+          item['container-title']?.[0]?.replaceAll('&amp;', '&') ??
+          'Journal article',
         summary: '',
-        publication: undefined,
       },
     ];
   });
 }
 
 export async function findPapers(query: string, signal: AbortSignal) {
-  try {
-    const items = await arxivPapers(query, signal);
-    if (items.length > 0) return { items, source: 'arXiv' };
-  } catch {
-    signal.throwIfAborted();
+  const [arxiv, crossref] = await Promise.allSettled([
+    arxivPapers(query, signal),
+    crossrefPapers(query, signal),
+  ]);
+  signal.throwIfAborted();
+  if (arxiv.status === 'rejected' && crossref.status === 'rejected') {
+    throw new Error('Research results are unavailable');
   }
-  return { items: await crossrefPapers(query, signal), source: 'Crossref' };
+
+  const journals = new Map<string, ResearchResult>();
+  if (crossref.status === 'fulfilled') {
+    for (const paper of crossref.value)
+      journals.set(paper.doi ?? paper.url, paper);
+  }
+  const items =
+    arxiv.status === 'fulfilled'
+      ? arxiv.value.map((preprint) => {
+          if (!preprint.doi) return preprint;
+          const journal = journals.get(preprint.doi);
+          if (!journal) return preprint;
+          journals.delete(preprint.doi);
+          return {
+            ...journal,
+            authors: journal.authors.length
+              ? journal.authors
+              : preprint.authors,
+            summary: preprint.summary,
+            preprintUrl: preprint.url,
+          };
+        })
+      : [];
+  return [...items, ...journals.values()];
 }
