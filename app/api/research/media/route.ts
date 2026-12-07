@@ -1,22 +1,11 @@
-import { spaceNewsFeed, youtubeChannels } from '@/lib/astro/media-sources';
-
 export async function GET(request: Request) {
   const source = new URL(request.url).searchParams.get('source');
-  const channel = Object.entries(youtubeChannels).find(
-    ([key]) => key === source,
-  )?.[1];
-  const url =
-    source === 'space'
-      ? spaceNewsFeed
-      : channel
-        ? 'https://www.youtube.com/feeds/videos.xml?' +
-          new URLSearchParams({ channel_id: channel.id })
-        : undefined;
-
-  if (!url) return new Response('Unknown media source.', { status: 400 });
+  if (source !== 'space') {
+    return new Response('Unknown media source.', { status: 400 });
+  }
 
   try {
-    const upstream = await fetch(url, {
+    const upstream = await fetch('https://www.space.com/feeds.xml', {
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(6000)]),
     });
     if (upstream.ok) {

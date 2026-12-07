@@ -185,7 +185,7 @@ export async function topicOverview(
 }
 
 export type ResearchVideo =
-  | { kind: 'stream' | 'youtube'; url: string }
+  | { kind: 'stream'; url: string }
   | { kind: 'nasa'; id: string };
 
 export type ResearchResult = {

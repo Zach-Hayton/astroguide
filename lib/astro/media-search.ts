@@ -1,4 +1,3 @@
-import { youtubeChannels } from './media-sources';
 import type { ResearchResult } from './research';
 
 type MediaResult = ResearchResult & { keywords: string[] };
@@ -172,49 +171,6 @@ async function nasaVideos(
   });
 }
 
-async function youtubeVideos(
-  key: string,
-  channel: { id: string; name: string },
-  signal: AbortSignal,
-): Promise<MediaResult[]> {
-  const document = await feedDocument(
-    '/api/research/media?source=' + key,
-    signal,
-  );
-  const atom = 'http://www.w3.org/2005/Atom';
-  const youtube = 'http://www.youtube.com/xml/schemas/2015';
-  const media = 'http://search.yahoo.com/mrss/';
-  return Array.from(document.getElementsByTagNameNS(atom, 'entry')).flatMap(
-    (entry) => {
-      const videoId = text(entry, 'videoId', youtube);
-      const title = text(entry, 'title', atom);
-      if (
-        text(entry, 'channelId', youtube) !== channel.id ||
-        !/^[\w-]{11}$/.test(videoId) ||
-        !title
-      )
-        return [];
-      return [
-        {
-          url: 'https://www.youtube.com/watch?v=' + videoId,
-          title,
-          venue: channel.name,
-          videoPoster: 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg',
-          video: {
-            kind: 'youtube',
-            url: 'https://www.youtube-nocookie.com/embed/' + videoId,
-          },
-          type: 'videos',
-          authors: [channel.name],
-          date: dateOnly(text(entry, 'published', atom)),
-          summary: text(entry, 'description', media),
-          keywords: [],
-        },
-      ];
-    },
-  );
-}
-
 const words = (value: string) =>
   new Set(
     value
@@ -263,9 +219,6 @@ export async function findMedia(query: string, signal: AbortSignal) {
       'Space.com',
       'newspapers',
       signal,
-    ),
-    ...Object.entries(youtubeChannels).map(([key, channel]) =>
-      youtubeVideos(key, channel, signal),
     ),
   ]);
   signal.throwIfAborted();

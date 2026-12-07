@@ -69,23 +69,6 @@ export default function ResearchVideoPlayer({
     return () => controller.abort();
   }, [video]);
 
-  if (video.kind === 'youtube') {
-    return (
-      <iframe
-        className="research-video"
-        src={
-          preview
-            ? video.url + '?autoplay=1&mute=1&controls=0&playsinline=1'
-            : video.url
-        }
-        title={title}
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        tabIndex={preview ? -1 : undefined}
-        allowFullScreen
-      />
-    );
-  }
-
   const url = video.kind === 'stream' ? video.url : stream;
   if (preview && (failed || !url)) return null;
   if (failed)
