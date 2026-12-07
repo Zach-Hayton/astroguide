@@ -2,7 +2,8 @@
 
 An astronomy explorer and observing planner for Five Fish / CSI 3471.
 
-Team members: Zach Hayton
+Team members: Zach Hayton, Diego Huerta, Maddie Quinter, Josh Odjegba,Liza Nikitsenka
+
 
 ## Features
 
