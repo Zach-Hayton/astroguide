@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { ArrowUpRight, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Search, X } from 'lucide-react';
 import {
   catalogOverview,
   findPapers,
@@ -21,6 +21,8 @@ export default function SearchResults({ query }: { query: string }) {
   const [contentType, setContentType] = useState('all');
   const [author, setAuthor] = useState('');
   const [sort, setSort] = useState('relevance');
+  const [selectedPaper, setSelectedPaper] = useState<Papers[number]>();
+  const reader = useRef<HTMLDialogElement>(null);
 
   const authorQuery = author.trim().toLowerCase();
   const visiblePapers =
@@ -207,64 +209,37 @@ export default function SearchResults({ query }: { query: string }) {
               <ul className="research-papers">
                 {visiblePapers.map((paper) => (
                   <li key={paper.url}>
-                    <details>
-                      <summary>
-                        <span className="research-paper-title">
-                          <span aria-hidden="true">{paper.title}</span>
-                          <a href={paper.url} target="_blank" rel="noreferrer">
-                            {paper.title}
-                          </a>
+                    <button
+                      type="button"
+                      className="research-paper-card"
+                      aria-haspopup="dialog"
+                      aria-label={paper.title}
+                      onClick={() => {
+                        setSelectedPaper(paper);
+                        reader.current?.showModal();
+                      }}
+                    >
+                      <span className="research-paper-title">
+                        <span aria-hidden="true">{paper.title}</span>
+                        <span>{paper.title}</span>
+                      </span>
+                      <span
+                        className="research-paper-preview"
+                        aria-hidden="true"
+                      >
+                        {paper.summary || '...'}
+                      </span>
+                      <span className="research-paper-byline">
+                        <span>
+                          {paper.authors.join(', ') || 'Author unavailable'}
                         </span>
-                        <span
-                          className="research-paper-preview"
-                          aria-hidden="true"
-                        >
-                          {paper.summary || '...'}
-                        </span>
-                      </summary>
-                      <div className="research-paper-details">
-                        <p>{paper.summary || '...'}</p>
-                        <div className="research-links">
-                          <span>
-                            {paper.venue}
-                            {paper.date && (
-                              <>
-                                {' '}
-                                ·{' '}
-                                <time dateTime={paper.date}>{paper.date}</time>
-                              </>
-                            )}
-                          </span>
-                          {paper.citations !== undefined && (
-                            <span>
-                              {paper.citations.toLocaleString('en-US')} Crossref
-                              citations
-                            </span>
-                          )}
-                          {paper.preprintUrl && (
-                            <a
-                              href={paper.preprintUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              arXiv copy <ArrowUpRight size={14} />
-                            </a>
-                          )}
-                          {paper.type === 'preprint' && paper.doi && (
-                            <a
-                              href={`https://doi.org/${encodeURI(paper.doi)}`}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Published article <ArrowUpRight size={14} />
-                            </a>
-                          )}
-                        </div>
-                        {paper.authors.length > 0 && (
-                          <p>{paper.authors.join(', ')}</p>
+                        {paper.date ? (
+                          <time dateTime={paper.date}>{paper.date}</time>
+                        ) : (
+                          <span>Date unavailable</span>
                         )}
-                      </div>
-                    </details>
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -272,6 +247,80 @@ export default function SearchResults({ query }: { query: string }) {
           </section>
         </>
       )}
+      <dialog
+        ref={reader}
+        className="research-reader"
+        aria-labelledby="research-reader-title"
+      >
+        <div className="research-reader-layout">
+          <button
+            type="button"
+            className="research-reader-close"
+            aria-label="Close article"
+            onClick={() => reader.current?.close()}
+          >
+            <X size={20} />
+          </button>
+          {selectedPaper && (
+            <>
+              <header className="research-reader-header">
+                <h2 id="research-reader-title">
+                  <a href={selectedPaper.url} target="_blank" rel="noreferrer">
+                    {selectedPaper.title} <ArrowUpRight size={17} />
+                  </a>
+                </h2>
+                <p>
+                  {selectedPaper.authors.join(', ') || 'Author unavailable'}
+                </p>
+                <div className="research-links">
+                  <span>{selectedPaper.venue}</span>
+                  {selectedPaper.date ? (
+                    <time dateTime={selectedPaper.date}>
+                      {selectedPaper.date}
+                    </time>
+                  ) : (
+                    <span>Date unavailable</span>
+                  )}
+                  {selectedPaper.citations !== undefined && (
+                    <span>
+                      {selectedPaper.citations.toLocaleString('en-US')} Crossref
+                      citations
+                    </span>
+                  )}
+                  {selectedPaper.preprintUrl && (
+                    <a
+                      href={selectedPaper.preprintUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      arXiv copy <ArrowUpRight size={14} />
+                    </a>
+                  )}
+                  {selectedPaper.type === 'preprint' && selectedPaper.doi && (
+                    <a
+                      href={`https://doi.org/${encodeURI(selectedPaper.doi)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Published article <ArrowUpRight size={14} />
+                    </a>
+                  )}
+                </div>
+              </header>
+              <section
+                className="research-reader-body"
+                aria-labelledby="research-abstract-title"
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The scrollable abstract needs keyboard focus.
+                tabIndex={0}
+                key={selectedPaper.url}
+              >
+                <h3 id="research-abstract-title">Abstract</h3>
+                <p>{selectedPaper.summary || '...'}</p>
+              </section>
+            </>
+          )}
+        </div>
+      </dialog>
     </div>
   );
 }
