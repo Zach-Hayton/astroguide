@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Play, Search, X } from 'lucide-react';
 import { findMedia } from '@/lib/astro/media-search';
+import { findPhotos, type ObjectPhoto } from '@/lib/astro/photo-search';
 import ResearchVideoPlayer from './research-video-player';
 import {
   catalogOverview,
@@ -22,7 +23,9 @@ export default function SearchResults({ query }: { query: string }) {
   const [papersFailed, setPapersFailed] = useState(false);
   const [contentType, setContentType] = useState('all');
   const [author, setAuthor] = useState('');
-  const [sort, setSort] = useState('relevance');
+  const [sort, setSort] = useState('newest');
+  const [photos, setPhotos] = useState<ObjectPhoto[]>();
+  const [photosFailed, setPhotosFailed] = useState(false);
   const [selectedPaper, setSelectedPaper] = useState<Papers[number]>();
   const reader = useRef<HTMLDialogElement>(null);
   const [hoveredVideo, setHoveredVideo] = useState<string>();
@@ -88,6 +91,14 @@ export default function SearchResults({ query }: { query: string }) {
       .catch(() => {
         if (!controller.signal.aborted) setPapersFailed(true);
       });
+    void catalog
+      .then((entry) => findPhotos(entry?.title ?? query, controller.signal))
+      .then((results) => {
+        if (!controller.signal.aborted) setPhotos(results);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPhotosFailed(true);
+      });
     return () => controller.abort();
   }, [query]);
 
@@ -98,7 +109,11 @@ export default function SearchResults({ query }: { query: string }) {
     );
 
   return (
-    <div className="research-page">
+    <div
+      className={
+        query ? 'research-page research-page-with-photos' : 'research-page'
+      }
+    >
       <h1>Current Research</h1>
       <search>
         <form action="/search" className="research-form">
@@ -121,7 +136,7 @@ export default function SearchResults({ query }: { query: string }) {
         </form>
       </search>
       {query && (
-        <>
+        <div className="research-columns">
           <section
             className="research-overview"
             aria-label="Overview"
@@ -166,7 +181,44 @@ export default function SearchResults({ query }: { query: string }) {
               <p>{overviewStatus}</p>
             )}
           </section>
-          <section aria-labelledby="research-papers">
+          <aside
+            className="research-photos"
+            aria-labelledby="research-photos-title"
+          >
+            <h2 id="research-photos-title">Photos</h2>
+            {photos?.length ? (
+              <ul>
+                {photos.map((photo) => (
+                  <li key={photo.url}>
+                    <a href={photo.url} target="_blank" rel="noreferrer">
+                      {/* Provider thumbnails retain their source links and credits. */}
+                      {/* oxlint-disable-next-line next/no-img-element */}
+                      <img
+                        src={photo.src}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span>{photo.title}</span>
+                      <small>{photo.credit}</small>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <output className="research-status">
+                {photosFailed
+                  ? 'Photos are temporarily unavailable.'
+                  : photos
+                    ? 'No photos found for this search.'
+                    : 'Looking up photos…'}
+              </output>
+            )}
+          </aside>
+          <section
+            className="research-results"
+            aria-labelledby="research-papers"
+          >
             <div className="research-results-heading">
               <h2 id="research-papers">Search results</h2>
               <a href={ads} target="_blank" rel="noreferrer">
@@ -204,8 +256,8 @@ export default function SearchResults({ query }: { query: string }) {
                   value={sort}
                   onChange={(event) => setSort(event.target.value)}
                 >
-                  <option value="relevance">Relevance</option>
                   <option value="newest">Newest first</option>
+                  <option value="relevance">Relevance</option>
                   <option value="oldest">Oldest first</option>
                   <option value="citations">Most cited</option>
                 </select>
@@ -311,7 +363,7 @@ export default function SearchResults({ query }: { query: string }) {
               </ul>
             )}
           </section>
-        </>
+        </div>
       )}
       <dialog
         ref={reader}
