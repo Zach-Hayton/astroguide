@@ -452,13 +452,16 @@ select:focus-visible {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: clamp(14px, 3vw, 34px);
   margin-left: auto;
 }
-.header-right > a:first-child {
-  display: flex;
-  gap: 9px;
+
+.header-right > a:not(.login-link) {
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
+  gap: 8px;
+  white-space: nowrap;
   font-size: 13px;
   color: #a9becd;
 }
@@ -474,8 +477,28 @@ select:focus-visible {
   align-items: center;
 }
 .header-right .login-link {
+  white-space: nowrap;
   font-size: 13px;
   padding: 8px 15px;
+}
+@media (max-width: 700px) {
+  .explorer-app:not(.l2-explorer) .explorer-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 12px;
+    padding: 0 12px;
+  }
+
+  .explorer-app:not(.l2-explorer) .header-right {
+    grid-column: 1 / -1;
+    gap: clamp(8px, 2vw, 14px);
+    margin-left: 0;
+    overflow-x: auto;
+  }
+
+  .explorer-app:not(.l2-explorer) .header-right .login-link {
+    padding: 4px 8px;
+  }
 }
 .explorer-workspace {
   display: grid;
@@ -2411,7 +2434,6 @@ select:focus-visible {
   }
 }
 
-.explorer-research-link,
 .object-research-link {
   color: #a9becd;
   font-size: 13px;
@@ -2423,7 +2445,7 @@ select:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.l2-explorer .header-right > .explorer-research-link {
+.l2-explorer .header-right > a.explorer-research-link {
   display: inline-flex;
 }
 

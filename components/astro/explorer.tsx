@@ -325,7 +325,8 @@ export default function Explorer({
           <Link href="/tonight">Tonight</Link>
           <Link className="explorer-research-link" href="/search">Search</Link>
           <Link href="/catalog">
-            <Bookmark size={15} /> My Catalogue
+            <Bookmark size={15} aria-hidden="true" />
+            <span>My Catalogue</span>
           </Link>
           <button
             onClick={() => setHelp(true)}
