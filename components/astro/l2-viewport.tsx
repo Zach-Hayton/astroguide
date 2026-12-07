@@ -31,6 +31,9 @@ import {
   EARTH_SUN_MKM,
   EARTH_RADIUS_MKM,
   ANNUAL_DISPLAY_SECONDS,
+  HALO_ANGULAR_SPEED,
+  L2_HANDOFF_DISTANCE_MKM,
+  type L2CameraHandoff,
   journeyDistance,
   smooth,
   type ObservatoryId,
@@ -43,6 +46,7 @@ type Props = {
   journeyProgress?: number;
   locked?: boolean;
   onReady?: () => void;
+  onZoomOut?: (camera: L2CameraHandoff) => void;
   labels: boolean;
   lines: boolean;
 };
@@ -199,6 +203,7 @@ function Scene({
   onReady,
   labels,
   lines,
+  onZoomOut,
   running,
   attempts,
   onStatus,
@@ -227,6 +232,7 @@ function Scene({
     };
   }, [get]);
   const wasIntro = useRef(journeyProgress !== undefined);
+  const handedOff = useRef(false);
   useEffect(() => {
     const m = window.matchMedia('(prefers-reduced-motion: reduce)');
     const change = () => {
@@ -274,9 +280,7 @@ function Scene({
       annual.current =
         (annual.current + (dt * Math.PI * 2) / ANNUAL_DISPLAY_SECONDS) %
         (Math.PI * 2);
-      phase.current =
-        (phase.current + (dt * Math.PI * 4) / ANNUAL_DISPLAY_SECONDS) %
-        (Math.PI * 2);
+      phase.current = (phase.current + dt * HALO_ANGULAR_SPEED) % (Math.PI * 2);
     }
     if (frame.current) frame.current.rotation.y = -annual.current;
     if (
@@ -294,6 +298,32 @@ function Scene({
       controls.current?.target.set(x, 0, 0);
       controls.current?.update();
       wasIntro.current = journeyProgress < 1;
+    }
+    const control = controls.current;
+    if (
+      !handedOff.current &&
+      onZoomOut &&
+      control &&
+      !locked &&
+      (journeyProgress === undefined || journeyProgress === 1) &&
+      camera.position.distanceTo(control.target) >= L2_HANDOFF_DISTANCE_MKM
+    ) {
+      handedOff.current = true;
+      // Remove the close-up's display rotation before transferring the camera.
+      const up = new Vector3(0, 1, 0);
+      onZoomOut({
+        target: control.target
+          .clone()
+          .applyAxisAngle(up, annual.current)
+          .toArray(),
+        offset: camera.position
+          .clone()
+          .sub(control.target)
+          .applyAxisAngle(up, annual.current)
+          .toArray(),
+        phase: phase.current,
+        running: running && !reduced.current,
+      });
     }
   });
   useEffect(() => {

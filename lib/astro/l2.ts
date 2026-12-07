@@ -4,6 +4,14 @@ export const EARTH_SUN_MKM = 149.5978707;
 export const EARTH_RADIUS_MKM = 0.006371;
 export const L2_DISTANCE_MKM = 1.5;
 export const ANNUAL_DISPLAY_SECONDS = 900;
+export const L2_HANDOFF_DISTANCE_MKM = 10;
+export const HALO_ANGULAR_SPEED = (4 * Math.PI) / ANNUAL_DISPLAY_SECONDS;
+export type L2CameraHandoff = {
+  target: [number, number, number];
+  offset: [number, number, number];
+  phase: number;
+  running: boolean;
+};
 export type ObservatoryId = 'jwst' | 'roman';
 export const observatories = {
   jwst: {
@@ -60,6 +68,22 @@ export function haloOffset(
     y * Math.sin(tilt) + z * Math.cos(tilt),
   ];
 }
+// Rotating-frame velocity in km/s for the illustrative half-year halo cycle.
+export function haloVelocity(
+  id: ObservatoryId,
+  phase: number,
+): [number, number, number] {
+  const step = 0.0001;
+  const before = haloOffset(id, phase - step);
+  const after = haloOffset(id, phase + step);
+  const factor = (4 * Math.PI * 1e6) / (2 * step * 365.25 * 86400);
+  return [
+    (after[0] - before[0]) * factor,
+    (after[1] - before[1]) * factor,
+    (after[2] - before[2]) * factor,
+  ];
+}
+
 export function haloPosition(
   id: ObservatoryId,
   phase: number,

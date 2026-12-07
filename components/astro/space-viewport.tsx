@@ -18,13 +18,22 @@ import {
   type Mode,
   type Vec3,
 } from '@/lib/astro/data';
+import {
+  HALO_ANGULAR_SPEED,
+  L2_DISTANCE_MKM,
+  haloOffset,
+  haloVelocity,
+  observatories,
+  type L2CameraHandoff,
+} from '@/lib/astro/l2';
 export type ViewCommand = {
   serial: number;
-  type: 'object' | 'overview' | 'zoom' | 'light' | 'depth';
+  type: 'object' | 'overview' | 'zoom' | 'light' | 'depth' | 'l2-exit';
   object?: SpaceObject;
   factor?: number;
   from?: Vec3;
   to?: Vec3;
+  l2Camera?: L2CameraHandoff;
 };
 export type LightState = { from: Vec3; to: Vec3; progress: number } | null;
 type Props = {
@@ -232,6 +241,50 @@ export default function SpaceViewport(props: Props) {
       }
     };
     buildOrbits(latest.current.date);
+    const halos = new T.Group();
+    halos.name = 'earth-l2-orbits-and-velocities';
+    scene.add(halos);
+    const l2Rotation = new T.Quaternion();
+    function updateL2Frame(date: Date) {
+      const radial = v(position(startObj, date)).normalize();
+      const forward = v(
+        position(startObj, new Date(date.getTime() + 86400000)),
+      ).sub(v(position(startObj, new Date(date.getTime() - 86400000))));
+      const north = new T.Vector3().crossVectors(radial, forward).normalize();
+      const across = new T.Vector3().crossVectors(radial, north);
+      l2Rotation.setFromRotationMatrix(
+        new T.Matrix4().makeBasis(radial, north, across),
+      );
+    }
+    updateL2Frame(latest.current.date);
+
+    const kmPerMkm = 1e6;
+    const guidesL2 = (['jwst', 'roman'] as const).map((id) => {
+      const color = observatories[id].color;
+      const points = Array.from({ length: 180 }, (_, index) => {
+        const [x, y, z] = haloOffset(id, (index / 180) * 2 * Math.PI);
+        return new T.Vector3(L2_DISTANCE_MKM + x, y, z).multiplyScalar(
+          kmPerMkm,
+        );
+      });
+      const path = new T.LineLoop(
+        new T.BufferGeometry().setFromPoints(points),
+        new T.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }),
+      );
+      path.name = `${id}-halo-orbit`;
+      const arrow = new T.ArrowHelper(
+        new T.Vector3(0, 1, 0),
+        new T.Vector3(),
+        1,
+        color,
+      );
+      arrow.name = `${id}-halo-velocity`;
+      halos.add(path, arrow);
+      return { id, arrow };
+    });
+    let haloPhase = 0;
+    let haloRunning = true;
+    const velocity = new T.Vector3();
     const starCoords = props.data.stars.map((s) =>
       equatorial(s.ra, s.dec, s.distanceLy * LY_KM),
     );
@@ -677,6 +730,7 @@ export default function SpaceViewport(props: Props) {
       }
       if (p.date.getTime() !== lastDate) {
         lastDate = p.date.getTime();
+        updateL2Frame(p.date);
         planetMeshes.forEach((r) => r.pos.copy(v(position(r.o, p.date))));
         if (Math.abs(lastDate - lastOrbitDate) > 86400000 * 30) {
           buildOrbits(p.date);
@@ -700,6 +754,26 @@ export default function SpaceViewport(props: Props) {
         lastCmd = p.command.serial;
         const cmd = p.command;
         if (cmd.type === 'object' && cmd.object) fly(cmd.object);
+        if (cmd.type === 'l2-exit' && cmd.l2Camera) {
+          const handoff = cmd.l2Camera;
+          const offset = v(handoff.offset).applyQuaternion(l2Rotation);
+          goalTarget
+            .copy(
+              v(handoff.target)
+                .multiplyScalar(kmPerMkm)
+                .applyQuaternion(l2Rotation),
+            )
+            .add(v(position(startObj, p.date)));
+          target.copy(goalTarget);
+          goalLogR = logR = Math.log(offset.length() * kmPerMkm);
+          goalTheta = theta = Math.atan2(offset.x, offset.z);
+          goalPhi = phi = Math.acos(
+            T.MathUtils.clamp(offset.y / offset.length(), -0.999, 0.999),
+          );
+          follow = null;
+          haloPhase = handoff.phase;
+          haloRunning = handoff.running;
+        }
         if (cmd.type === 'zoom') {
           if (p.mode === 'sky')
             goalSkyFov = T.MathUtils.clamp(
@@ -879,6 +953,26 @@ export default function SpaceViewport(props: Props) {
         new T.Vector3(0, 0, 1),
         v(axis(saturn.o, p.date)).normalize(),
       );
+      halos.visible = solar && p.lines;
+      if (haloRunning && !reduced) {
+        haloPhase = (haloPhase + dt * HALO_ANGULAR_SPEED) % (2 * Math.PI);
+      }
+      if (halos.visible) {
+        halos.position.copy(earth.mesh.position);
+        halos.quaternion.copy(l2Rotation);
+        halos.scale.setScalar(1 / radius);
+        for (const { id, arrow } of guidesL2) {
+          const [x, y, z] = haloOffset(id, haloPhase);
+          arrow.position
+            .set(L2_DISTANCE_MKM + x, y, z)
+            .multiplyScalar(kmPerMkm);
+          velocity.set(...haloVelocity(id, haloPhase));
+          // Expand a day-scale velocity vector enough to read at the handoff distance.
+          const length = velocity.length() * 2e6;
+          arrow.setDirection(velocity.normalize());
+          arrow.setLength(length, length * 0.32, length * 0.21);
+        }
+      }
       orbitGroup.visible = solar && p.lines;
       for (const r of orbitRecords) {
         const attr = r.line.geometry.attributes.position as T.BufferAttribute;

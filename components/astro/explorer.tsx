@@ -70,7 +70,7 @@ import {
 import { discover, readCatalog, updateDiscovery } from '@/lib/astro/catalog';
 import type { ViewCommand, LightState } from './space-viewport';
 import L2Viewport, { L2Information } from './l2-viewport';
-import type { ObservatoryId } from '@/lib/astro/l2';
+import type { L2CameraHandoff, ObservatoryId } from '@/lib/astro/l2';
 const SpaceViewport = dynamic(() => import('./space-viewport'), {
   ssr: false,
   loading: () => (
@@ -245,6 +245,15 @@ export default function Explorer({
     setL2View(true);
     setObservatory(null);
     send({ type: 'object', object: PLANETS[3] });
+  }
+  function leaveL2(camera: L2CameraHandoff) {
+    const earth = PLANETS.find((object) => object.id === 'earth')!;
+    setSelected(earth);
+    setSaved(!!readCatalog().find((object) => object.id === earth.id)?.saved);
+    setL2View(false);
+    setL2DetailsOpen(false);
+    setObservatory(null);
+    send({ type: 'l2-exit', l2Camera: camera });
   }
   const lightObjects = useMemo(
     () => [
@@ -528,6 +537,7 @@ export default function Explorer({
               journeyProgress={journey?.progress}
               locked={journey?.locked}
               onReady={journey?.onReady}
+              onZoomOut={data ? leaveL2 : undefined}
               labels={labels}
               lines={lines}
             />
@@ -576,7 +586,9 @@ export default function Explorer({
                 ? 'Drag to look around · Scroll to magnify'
                 : l2View
                   ? 'JWST and Roman · Illustrative halo paths'
-                  : selected.subtitle}
+                  : selected.id === 'earth' && lines
+                    ? 'JWST and NGRST · Illustrative halo paths and velocity arrows'
+                    : selected.subtitle}
             </p>
           </div>
           <div className="zoom-controls">
