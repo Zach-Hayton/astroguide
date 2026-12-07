@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Search, X } from 'lucide-react';
+import { findMedia } from '@/lib/astro/media-search';
 import {
   catalogOverview,
   findPapers,
@@ -65,7 +66,20 @@ export default function SearchResults({ query }: { query: string }) {
           setOverviewStatus('The overview is temporarily unavailable.');
       });
     void catalog
-      .then((entry) => findPapers(entry?.title ?? query, controller.signal))
+      .then(async (entry) => {
+        const term = entry?.title ?? query;
+        const [research, media] = await Promise.allSettled([
+          findPapers(term, controller.signal),
+          findMedia(query, controller.signal),
+        ]);
+        if (research.status === 'rejected' && media.status === 'rejected') {
+          throw new Error('Search is unavailable');
+        }
+        return [
+          ...(research.status === 'fulfilled' ? research.value : []),
+          ...(media.status === 'fulfilled' ? media.value : []),
+        ];
+      })
       .then((results) => {
         if (!controller.signal.aborted) setPapers(results);
       })
@@ -152,7 +166,7 @@ export default function SearchResults({ query }: { query: string }) {
           </section>
           <section aria-labelledby="research-papers">
             <div className="research-results-heading">
-              <h2 id="research-papers">Research papers</h2>
+              <h2 id="research-papers">Search results</h2>
               <a href={ads} target="_blank" rel="noreferrer">
                 Search NASA ADS <ArrowUpRight size={14} />
               </a>
@@ -168,8 +182,9 @@ export default function SearchResults({ query }: { query: string }) {
                   onChange={(event) => setContentType(event.target.value)}
                 >
                   <option value="all">All content</option>
-                  <option value="journal">Journal articles</option>
-                  <option value="preprint">arXiv papers</option>
+                  <option value="journal">Journal Articles</option>
+                  <option value="newspapers">Newspapers</option>
+                  <option value="videos">Videos</option>
                 </select>
               </label>
               <label>
@@ -198,9 +213,9 @@ export default function SearchResults({ query }: { query: string }) {
               {papersFailed
                 ? 'Research results are temporarily unavailable.'
                 : !papers
-                  ? 'Looking up research papers…'
+                  ? 'Looking up search results…'
                   : papers.length === 0
-                    ? 'No papers found. Try a different name or a shorter phrase.'
+                    ? 'No results found. Try a different name or a shorter phrase.'
                     : visiblePapers.length === 0
                       ? 'No results match these filters.'
                       : `Showing ${visiblePapers.length} of ${papers.length} results`}
@@ -230,6 +245,7 @@ export default function SearchResults({ query }: { query: string }) {
                         {paper.summary || '...'}
                       </span>
                       <span className="research-paper-byline">
+                        <span title={paper.venue}>{paper.venue}</span>
                         <span>
                           {paper.authors.join(', ') || 'Author unavailable'}
                         </span>
@@ -314,7 +330,12 @@ export default function SearchResults({ query }: { query: string }) {
                 tabIndex={0}
                 key={selectedPaper.url}
               >
-                <h3 id="research-abstract-title">Abstract</h3>
+                <h3 id="research-abstract-title">
+                  {selectedPaper.type === 'videos' ||
+                  selectedPaper.type === 'newspapers'
+                    ? 'Description'
+                    : 'Abstract'}
+                </h3>
                 <p>{selectedPaper.summary || '...'}</p>
               </section>
             </>

@@ -188,7 +188,7 @@ export type ResearchResult = {
   url: string;
   title: string;
   venue: string;
-  type: 'journal' | 'preprint';
+  type: 'journal' | 'preprint' | 'newspapers' | 'videos';
   authors: string[];
   date: string;
   summary: string;
