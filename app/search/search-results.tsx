@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 import {
   catalogOverview,
@@ -10,6 +10,22 @@ import {
 } from '@/lib/astro/research';
 
 type Papers = Awaited<ReturnType<typeof findPapers>>;
+
+function tiltPaper(event: PointerEvent<HTMLLIElement>) {
+  if (event.pointerType !== 'mouse') return;
+
+  const card = event.currentTarget;
+  const { left, top, width, height } = card.getBoundingClientRect();
+  const x = Math.max(-1, Math.min(1, ((event.clientX - left) / width) * 2 - 1));
+  const y = Math.max(-1, Math.min(1, ((event.clientY - top) / height) * 2 - 1));
+  card.style.setProperty('--paper-tilt-x', `${-y * 9}deg`);
+  card.style.setProperty('--paper-tilt-y', `${x * 9}deg`);
+}
+
+function resetPaperTilt(event: PointerEvent<HTMLLIElement>) {
+  event.currentTarget.style.removeProperty('--paper-tilt-x');
+  event.currentTarget.style.removeProperty('--paper-tilt-y');
+}
 
 export default function SearchResults({ query }: { query: string }) {
   const [overview, setOverview] = useState<Overview>();
@@ -206,7 +222,12 @@ export default function SearchResults({ query }: { query: string }) {
             {visiblePapers.length > 0 && (
               <ul className="research-papers">
                 {visiblePapers.map((paper) => (
-                  <li key={paper.url}>
+                  <li
+                    key={paper.url}
+                    onPointerMove={tiltPaper}
+                    onPointerLeave={resetPaperTilt}
+                    onPointerCancel={resetPaperTilt}
+                  >
                     <details>
                       <summary>
                         <span>{paper.title}</span>
