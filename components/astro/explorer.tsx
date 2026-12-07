@@ -195,6 +195,7 @@ export default function Explorer({
   }, []);
   async function choose(o: SpaceObject) {
     setL2View(false);
+    setObservatory(null);
     setSelected(o);
     if (o.type === 'Constellation') setMode('sky');
     else if (mode === 'sky' && o.body) setMode('space');
@@ -248,10 +249,14 @@ export default function Explorer({
     setObservatory(null);
     send({ type: 'object', object: PLANETS[3] });
   }
-  function openObservatory(id: ObservatoryId, motion: Pick<L2CameraHandoff, 'phase' | 'running'>) {
+  function openL2Marker(motion: Pick<L2CameraHandoff, 'phase' | 'running'>) {
+    focusL2();
     setL2Motion(motion);
-    setMode('space');
-    setL2View(true);
+    setL2DetailsOpen(true);
+    setCompact(false);
+  }
+  function showObservatory(id: ObservatoryId) {
+    setCompact(false);
     selectObservatory(id);
   }
   function leaveL2(camera: L2CameraHandoff) {
@@ -500,6 +505,7 @@ export default function Explorer({
                 value={mode}
                 onValueChange={(v) => {
                   setL2View(false);
+                  setObservatory(null);
                   setMode(v as Mode);
                 }}
               >
@@ -562,7 +568,8 @@ export default function Explorer({
               command={command}
               light={light}
               onSelect={choose}
-              onSelectObservatory={openObservatory}
+              onSelectObservatory={showObservatory}
+              onSelectL2={openL2Marker}
               onDistance={setCameraDistance}
             />
           ) : (
@@ -780,12 +787,15 @@ export default function Explorer({
         </main>
         {!compact && (
           <aside className="object-detail">
-            {l2View ? (
+            {l2View || observatory ? (
               <>
                 <button
-                  className="l2-detail-close"
+                  className={l2View ? 'l2-detail-close' : 'mission-detail-close'}
                   aria-label="Close mission details"
-                  onClick={() => setL2DetailsOpen(false)}
+                  onClick={() => {
+                    setL2DetailsOpen(false);
+                    if (!l2View) setObservatory(null);
+                  }}
                 >
                   ✕
                 </button>

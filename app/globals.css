@@ -2948,3 +2948,35 @@ select:focus-visible {
     flex: 0 0 min(65vw, 210px);
   }
 }
+
+.space-l2-marker {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.space-l2-marker::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #b5d1db;
+  box-shadow: 0 0 8px #92dce4;
+}
+
+.space-l2-marker:hover::after,
+.space-l2-marker:focus-visible::after {
+  background: #fff;
+}
+
+.mission-detail-close {
+  display: block;
+  margin-left: auto;
+  padding: 4px 9px;
+  color: #c4e8e8;
+}
