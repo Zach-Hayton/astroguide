@@ -2594,6 +2594,13 @@ select:focus-visible {
   white-space: pre-line;
 }
 
+.research-paper-preview > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--preview-lines);
+}
+
 .research-paper-byline {
   display: grid;
   font-size: 0.75rem;

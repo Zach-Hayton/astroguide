@@ -23,7 +23,7 @@ export default function Header({ active }: { active?: string }) {
           Tonight
         </Link>
         <Link href="/catalog" className={active === 'catalog' ? 'active' : ''}>
-          My catalog
+          My Catalogue
         </Link>
           <Link href="/calculator" className={active === 'calculator' ? 'active' : ''}>
               Calculator

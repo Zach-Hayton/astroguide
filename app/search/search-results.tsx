@@ -14,6 +14,29 @@ import {
 
 type Papers = Awaited<ReturnType<typeof findPapers>>;
 
+function AbstractPreview({ summary }: { summary: string }) {
+  const preview = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const element = preview.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);
+      const lines = Math.floor(entry.contentRect.height / lineHeight);
+      element.style.setProperty('--preview-lines', String(Math.max(1, lines)));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <span className="research-paper-preview" ref={preview} aria-hidden="true">
+      <span>{summary || '...'}</span>
+    </span>
+  );
+}
+
 export default function SearchResults({ query }: { query: string }) {
   const [overview, setOverview] = useState<Overview>();
   const [overviewStatus, setOverviewStatus] = useState(
@@ -313,12 +336,7 @@ export default function SearchResults({ query }: { query: string }) {
                       </span>
                       {paper.type !== 'videos' && (
                         <>
-                          <span
-                            className="research-paper-preview"
-                            aria-hidden="true"
-                          >
-                            {paper.summary || '...'}
-                          </span>
+                          <AbstractPreview summary={paper.summary} />
                           <span className="research-paper-byline">
                             <span title={paper.venue}>{paper.venue}</span>
                             <span>
