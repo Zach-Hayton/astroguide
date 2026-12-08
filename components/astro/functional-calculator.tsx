@@ -4,37 +4,57 @@ import { useRef, useState } from 'react';
 import type { AngleUnit } from '@/lib/astro/calculator';
 import { evaluateExpression } from '@/lib/astro/calculator-expression';
 
-const keys = [
-  ['sin', 'sin('],
-  ['cos', 'cos('],
-  ['tan', 'tan('],
-  ['ln', 'ln('],
-  ['log', 'log('],
-  ['exp', 'exp('],
-  ['(', '('],
-  [')', ')'],
-  ['π', 'π'],
-  ['e', 'e'],
-  ['√', '√('],
-  ['xʸ', '^'],
-  ['1', '1'],
-  ['2', '2'],
-  ['3', '3'],
-  ['÷', '÷'],
-  ['⌫', 'backspace'],
-  ['Clear', 'clear'],
-  ['4', '4'],
-  ['5', '5'],
-  ['6', '6'],
-  ['×', '×'],
-  ['7', '7'],
-  ['8', '8'],
-  ['9', '9'],
-  ['−', '−'],
-  ['0', '0'],
-  ['.', '.'],
-  ['+', '+'],
-  ['↵', 'next'],
+const keyGroups = [
+  {
+    name: 'Functions and constants',
+    className: 'functional-functions',
+    keys: [
+      ['xʸ', '^'],
+      ['√', '√('],
+      ['π', 'π'],
+      ['sin', 'sin('],
+      ['cos', 'cos('],
+      ['tan', 'tan('],
+      ['ln', 'ln('],
+      ['log', 'log('],
+      ['exp', 'exp('],
+      ['(', '('],
+      [')', ')'],
+      ['e', 'e'],
+    ],
+  },
+  {
+    name: 'Numbers and operators',
+    className: 'functional-numbers',
+    keys: [
+      ['1', '1'],
+      ['2', '2'],
+      ['3', '3'],
+      ['÷', '÷'],
+      ['4', '4'],
+      ['5', '5'],
+      ['6', '6'],
+      ['×', '×'],
+      ['7', '7'],
+      ['8', '8'],
+      ['9', '9'],
+      ['−', '−'],
+      ['0', '0'],
+      ['.', '.'],
+      ['+', '+'],
+    ],
+  },
+  {
+    name: 'Expression editing',
+    className: 'functional-editing',
+    keys: [
+      ['←', 'left', 'Move cursor left'],
+      ['→', 'right', 'Move cursor right'],
+      ['⌫', 'backspace', 'Backspace'],
+      ['Clear', 'clear', 'Clear current expression'],
+      ['Enter ↵', 'next', 'Next expression'],
+    ],
+  },
 ];
 
 function expressionFeedback(expression: string, angleUnit: AngleUnit) {
@@ -116,6 +136,19 @@ export default function FunctionalCalculator() {
 
     let start = input.selectionStart ?? input.value.length;
     const end = input.selectionEnd ?? start;
+    if (key === 'left' || key === 'right') {
+      const caret =
+        start === end
+          ? start + (key === 'left' ? -1 : 1)
+          : key === 'left'
+            ? start
+            : end;
+      const position = Math.max(0, Math.min(caret, input.value.length));
+      input.focus();
+      input.setSelectionRange(position, position);
+      return;
+    }
+
     const insertion = key === 'backspace' ? '' : key;
     if (key === 'backspace' && start === end) start = Math.max(0, start - 1);
     editRow(
@@ -136,27 +169,6 @@ export default function FunctionalCalculator() {
       className="functional-calculator"
       aria-label="Functional calculator"
     >
-      <div className="functional-toolbar">
-        <button type="button" onClick={addRow}>
-          + Expression
-        </button>
-        <fieldset aria-label="Angle units">
-          <button
-            type="button"
-            aria-pressed={angleUnit === 'degrees'}
-            onClick={() => setAngleUnit('degrees')}
-          >
-            Deg
-          </button>
-          <button
-            type="button"
-            aria-pressed={angleUnit === 'radians'}
-            onClick={() => setAngleUnit('radians')}
-          >
-            Rad
-          </button>
-        </fieldset>
-      </div>
       <ol className="functional-expressions">
         {rows.map(({ id, expression }, index) => (
           <li key={id} className={id === activeId ? 'active' : undefined}>
@@ -196,26 +208,45 @@ export default function FunctionalCalculator() {
           </li>
         ))}
       </ol>
-      <fieldset className="functional-keypad" aria-label="Calculator keypad">
-        {keys.map(([label, key]) => (
+      <div className="functional-toolbar">
+        <button type="button" onClick={addRow}>
+          + Expression
+        </button>
+        <fieldset aria-label="Angle units">
           <button
-            key={key}
             type="button"
-            className={key === 'next' ? 'functional-next' : undefined}
-            aria-label={
-              key === 'next'
-                ? 'Next expression'
-                : key === 'backspace'
-                  ? 'Backspace'
-                  : undefined
-            }
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => pressKey(key)}
+            aria-pressed={angleUnit === 'degrees'}
+            onClick={() => setAngleUnit('degrees')}
           >
-            {label}
+            Deg
           </button>
+          <button
+            type="button"
+            aria-pressed={angleUnit === 'radians'}
+            onClick={() => setAngleUnit('radians')}
+          >
+            Rad
+          </button>
+        </fieldset>
+      </div>
+      <div className="functional-keypad">
+        {keyGroups.map(({ name, className, keys }) => (
+          <fieldset key={name} className={className} aria-label={name}>
+            {keys.map(([label, key, accessibleLabel]) => (
+              <button
+                key={key}
+                type="button"
+                data-key={key}
+                aria-label={accessibleLabel}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pressKey(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </fieldset>
         ))}
-      </fieldset>
+      </div>
     </section>
   );
 }
