@@ -1,10 +1,10 @@
 import type { Discovery } from './catalog.ts';
 
-type CatalogPatch = Partial<
+export type CatalogPatch = Partial<
   Pick<Discovery, 'saved' | 'note' | 'observationStatus' | 'observationDate'>
 >;
 
-type CatalogAction =
+export type CatalogAction =
   | { action: 'discover'; id: string; name: string; type: string }
   | { action: 'update'; id: string; patch: CatalogPatch };
 
@@ -16,21 +16,35 @@ function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00Z');
   // JavaScript normalizes some impossible dates to the next month.
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return (
+    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
 }
 
 /** Validates a catalog write and selects the fields that may be persisted. */
-export function validateCatalogAction(input: unknown): CatalogAction | { error: string } {
-  if (!isObject(input) || typeof input.id !== 'string' ||
-      !input.id.trim() || input.id.length > 100) {
+export function validateCatalogAction(
+  input: unknown,
+): CatalogAction | { error: string } {
+  if (
+    !isObject(input) ||
+    typeof input.id !== 'string' ||
+    !input.id.trim() ||
+    input.id.length > 100
+  ) {
     return { error: 'Invalid object.' };
   }
   const { action, id } = input;
 
   if (action === 'discover') {
     const { name, type } = input;
-    if (typeof name !== 'string' || !name.trim() || name.length > 200 ||
-        typeof type !== 'string' || !type.trim() || type.length > 50) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      name.length > 200 ||
+      typeof type !== 'string' ||
+      !type.trim() ||
+      type.length > 50
+    ) {
       return { error: 'Invalid object details.' };
     }
     return { action, id, name, type };

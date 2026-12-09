@@ -16,7 +16,9 @@ export async function GET(request: Request) {
   }).toString();
 
   try {
-    const result = await fetch(endpoint, { signal: AbortSignal.timeout(8000) });
+    const result = await fetch(endpoint, {
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]),
+    });
     if (result.ok) {
       return new Response(await result.text(), {
         headers: {

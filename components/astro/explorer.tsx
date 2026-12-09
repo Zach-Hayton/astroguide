@@ -2,11 +2,11 @@
 import Link from '@/components/astro/site-link';
 import dynamic from 'next/dynamic';
 import { AccountLink } from './account-provider';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowUpRight,
   ArrowLeft,
-    Camera,
+  Camera,
   Orbit,
   Sparkles,
   Globe2,
@@ -68,7 +68,12 @@ import {
   type Dataset,
   type Mode,
 } from '@/lib/astro/data';
-import { discover, readCatalog, updateDiscovery } from '@/lib/astro/catalog';
+import {
+  discover,
+  readCatalog,
+  subscribeCatalog,
+  updateDiscovery,
+} from '@/lib/astro/catalog';
 import type { ViewCommand, LightState } from './space-viewport';
 import L2Information from './l2-information';
 import type { ObservatoryId } from '@/lib/astro/l2';
@@ -134,10 +139,14 @@ export default function Explorer({
       object: PLANETS[3],
     }),
     [cameraDistance, setCameraDistance] = useState(''),
-    [saved, setSaved] = useState(false),
     [help, setHelp] = useState(false),
     [compact, setCompact] = useState(false),
     [storageError, setStorageError] = useState('');
+  const saved = useSyncExternalStore(
+    subscribeCatalog,
+    () => readCatalog().some((entry) => entry.id === selected.id && entry.saved),
+    () => false,
+  );
   const [lightOpen, setLightOpen] = useState(false),
       [imageOpen, setImageOpen] = useState(false),
       [selectedImage, setSelectedImage] = useState<File | null>(null),
@@ -189,11 +198,12 @@ export default function Explorer({
         if (url.searchParams.has('light')) setLightOpen(true);
         try {
           await discover(obj.id, obj.name, obj.type);
-          setSaved(!!readCatalog().find((x) => x.id === obj.id)?.saved);
         } catch {
-          setStorageError(
-            'Could not save this discovery. Check your connection or sign in again.',
-          );
+          if (!cancelled) {
+            setStorageError(
+              'Could not save this discovery. Check your connection or sign in again.',
+            );
+          }
         }
       })
       .catch(() => {
@@ -208,6 +218,7 @@ export default function Explorer({
     };
   }, []);
   async function choose(o: SpaceObject) {
+    setStorageError('');
     setL2PanelOpen(false);
     setObservatory(null);
     setSelected(o);
@@ -216,7 +227,6 @@ export default function Explorer({
     send({ type: 'object', object: o });
     try {
       await discover(o.id, o.name, o.type);
-      setSaved(!!readCatalog().find((x) => x.id === o.id)?.saved);
     } catch {
       setStorageError(
         'Could not save. Check your connection or sign in again.',
@@ -321,8 +331,11 @@ export default function Explorer({
   }
   async function toggleSave() {
     try {
+      if (!readCatalog().some((entry) => entry.id === selected.id)) {
+        await discover(selected.id, selected.name, selected.type);
+      }
       await updateDiscovery(selected.id, { saved: !saved });
-      setSaved(!saved);
+      setStorageError('');
     } catch {
       setStorageError(
         'Could not save. Check your connection or sign in again.',

@@ -39,7 +39,7 @@ The course submission uses the web implementation. The three layers are the Reac
 1. In **Explore**, choose a body and compare the cinematic and true-scale views.
 2. In **Tonight**, choose a location and date/time, select an above-horizon target, and choose **Plan observation**.
 3. In **My Catalogue**, open **Planned**, edit the observation to add a note, save, and reload the page to find it again. The grading handout contains the hosted demo sign-in details.
-4. In **Calculator**, enter `2^3^2` in scientific mode to see 512, or choose a solar-system body to fill in its properties.
+4. In **Calculator**, choose **Functional** and enter `2^3^2` to see 512. Choose **Scientific** to use a body’s properties in an astrophysics equation.
 
 ## Data and credits
 
@@ -51,6 +51,6 @@ Catalog distances and educational orbital models have measurement and precision 
 
 ## Verification
 
-`pnpm test` runs calculator and input-validation unit tests, account and catalog route tests backed by in-memory SQLite, and astronomy and guest-storage regressions. GitHub Actions also checks TypeScript and builds the Worker.
+`pnpm test` runs calculator, input-validation, catalog client, and research tests. It also runs the account and catalog handlers against in-memory SQLite and checks the astronomy models against reference data. GitHub Actions checks TypeScript and builds the Worker.
 
 `pnpm test:accounts` checks account behavior through HTTP on a running local test instance. It uses test credentials supplied through the environment. See [TEAM_SETUP.md](TEAM_SETUP.md) for the setup.

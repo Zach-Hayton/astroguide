@@ -14,6 +14,7 @@ import { CatalogAccountBanner } from '@/components/astro/account-provider';
 import Header from '@/components/astro/header';
 import {
   readCatalog,
+  subscribeCatalog,
   updateDiscovery,
   type Discovery,
 } from '@/lib/astro/catalog';
@@ -47,12 +48,7 @@ export default function Catalog() {
     const sync = () => setRecords(readCatalog());
     sync();
     setReady(true);
-    window.addEventListener('astroguide-catalog', sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener('astroguide-catalog', sync);
-      window.removeEventListener('storage', sync);
-    };
+    return subscribeCatalog(sync);
   }, []);
   const filtered = records.filter(
     (r) =>
@@ -142,7 +138,7 @@ export default function Catalog() {
             />
           </label>
         </div>
-        {error && (
+        {error && !edit && (
           <p role="status" className="form-error">
             {error}
           </p>
@@ -242,6 +238,7 @@ export default function Catalog() {
                     <div className="discovery-actions">
                       <button
                         onClick={() => {
+                          setError('');
                           setEdit(r);
                           setNote(r.note);
                           setStatus(r.observationStatus ?? 'none');
@@ -264,7 +261,15 @@ export default function Catalog() {
           </div>
         )}
       </section>
-      <Dialog open={!!edit} onOpenChange={(open) => !open && setEdit(null)}>
+      <Dialog
+        open={!!edit}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEdit(null);
+            setError('');
+          }
+        }}
+      >
         <DialogContent className="note-dialog">
           <DialogTitle>Observation · {edit?.name}</DialogTitle>
           <DialogDescription>
@@ -306,6 +311,11 @@ export default function Catalog() {
             rows={6}
             maxLength={4000}
           />
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
           <button
             className="primary-button"
             onClick={async () => {

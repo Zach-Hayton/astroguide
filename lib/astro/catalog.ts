@@ -1,3 +1,9 @@
+import {
+  validateCatalogAction,
+  type CatalogAction,
+  type CatalogPatch,
+} from './catalog-validation.ts';
+
 export type Discovery = {
   id: string;
   name: string;
@@ -9,41 +15,86 @@ export type Discovery = {
   observationDate?: string;
 };
 const KEY = 'astroguide.guest-catalog.v1';
+const CHANGE_EVENT = 'astroguide-catalog';
 let account: string | null = null;
 let accountRecords: Discovery[] = [];
+let accountLoad: Promise<void> | undefined;
+const pendingWrites = new Map<string, Promise<void>>();
+
 export const accountName = () => account;
-export async function initializeAccount() {
-  const response = await fetch('/api/account', { cache: 'no-store' });
+
+export function initializeAccount() {
+  // React may start the effect twice while mounting in development.
+  accountLoad ??= loadAccount().finally(() => {
+    accountLoad = undefined;
+  });
+  return accountLoad;
+}
+
+async function loadAccount() {
+  const options = {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
+  } as const;
+  const response = await fetch('/api/account', options);
   if (!response.ok) throw Error('Could not check your sign-in.');
-  const result = (await response.json()) as { username: string | null };
-  account = result.username;
-  accountRecords = [];
-  if (account) {
-    const response = await fetch('/api/catalog', { cache: 'no-store' });
-    if (!response.ok) throw Error('Could not load your saved catalog.');
-    accountRecords = ((await response.json()) as { records: Discovery[] })
-      .records;
+  const { username } = (await response.json()) as { username: string | null };
+  let records: Discovery[] = [];
+  if (username) {
+    const catalog = await fetch('/api/catalog', options);
+    if (!catalog.ok) throw Error('Could not load your saved catalog.');
+    ({ records } = (await catalog.json()) as { records: Discovery[] });
+  }
+  account = username;
+  accountRecords = records;
+}
+
+async function accountWrite(input: CatalogAction) {
+  const username = account;
+  // Queue edits for the same record so a slower response cannot restore stale fields.
+  const previous = pendingWrites.get(input.id) ?? Promise.resolve();
+  const write = previous.catch(() => {}).then(async () => {
+    if (username !== account) throw Error('Your sign-in changed. Try again.');
+    const response = await fetch('/api/catalog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const { record, error } = (await response.json()) as {
+      record?: Discovery;
+      error?: string;
+    };
+    if (!response.ok || record?.id !== input.id) {
+      throw Error(error || 'Could not save. Please try again.');
+    }
+    if (username === account) {
+      accountRecords = accountRecords.some((item) => item.id === record.id)
+        ? accountRecords.map((item) => (item.id === record.id ? record : item))
+        : [record, ...accountRecords];
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    }
+  });
+  pendingWrites.set(input.id, write);
+  try {
+    await write;
+  } finally {
+    if (pendingWrites.get(input.id) === write) pendingWrites.delete(input.id);
   }
 }
-async function accountWrite(input: unknown) {
-  const response = await fetch('/api/catalog', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
-  const result = (await response.json()) as {
-    record: Discovery;
-    error?: string;
+
+export function subscribeCatalog(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === KEY || event.key === null) listener();
   };
-  if (!response.ok)
-    throw Error(result.error || 'Could not save. Please try again.');
-  const record = result.record as Discovery;
-  accountRecords = [
-    record,
-    ...accountRecords.filter((r) => r.id !== record.id),
-  ];
-  window.dispatchEvent(new Event('astroguide-catalog'));
+  window.addEventListener(CHANGE_EVENT, listener);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, listener);
+    window.removeEventListener('storage', onStorage);
+  };
 }
+
 export function readCatalog(): Discovery[] {
   if (account) return accountRecords;
   try {
@@ -73,11 +124,13 @@ export function readCatalog(): Discovery[] {
 }
 export function writeCatalog(items: Discovery[]) {
   localStorage.setItem(KEY, JSON.stringify(items));
-  window.dispatchEvent(new Event('astroguide-catalog'));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 export async function discover(id: string, name: string, type: string) {
+  const input = validateCatalogAction({ action: 'discover', id, name, type });
+  if ('error' in input) throw Error(input.error);
   if (account) {
-    await accountWrite({ action: 'discover', id, name, type });
+    await accountWrite(input);
     return;
   }
   const all = readCatalog();
@@ -95,17 +148,18 @@ export async function discover(id: string, name: string, type: string) {
     ]);
   }
 }
-export async function updateDiscovery(
-  id: string,
-  patch: Partial<
-    Pick<Discovery, 'saved' | 'note' | 'observationStatus' | 'observationDate'>
-  >,
-) {
+export async function updateDiscovery(id: string, patch: CatalogPatch) {
+  const input = validateCatalogAction({ action: 'update', id, patch });
+  if ('error' in input) throw Error(input.error);
   if (account) {
-    await accountWrite({ action: 'update', id, patch });
+    await accountWrite(input);
     return;
   }
-  writeCatalog(
-    readCatalog().map((o) => (o.id === id ? { ...o, ...patch } : o)),
-  );
+  const items = readCatalog();
+  if (!items.some((item) => item.id === id)) throw Error('Discovery not found.');
+  if (input.action === 'update') {
+    writeCatalog(
+      items.map((item) => (item.id === id ? { ...item, ...input.patch } : item)),
+    );
+  }
 }
