@@ -1,5 +1,5 @@
-import { calculateBodyProperty } from './calculator';
-import { PLANETS } from './data';
+import { calculateBodyProperty } from './calculator.ts';
+import { PLANETS } from './data.ts';
 
 export type BodyProperties = {
   id: string;

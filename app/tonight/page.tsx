@@ -26,7 +26,12 @@ import {
   skyPoint,
   type SkyTarget,
 } from '@/lib/astro/observing';
-import { discover, updateDiscovery, readCatalog } from '@/lib/astro/catalog';
+import {
+  discover,
+  readCatalog,
+  subscribeCatalog,
+  updateDiscovery,
+} from '@/lib/astro/catalog';
 
 const places = [
   { name: 'Waco, Texas', lat: 31.55, lon: -97.15 },
@@ -69,12 +74,10 @@ export default function Tonight() {
           .map((x) => x.id),
       );
     sync();
-    window.addEventListener('astroguide-catalog', sync);
-    window.addEventListener('storage', sync);
+    const unsubscribe = subscribeCatalog(sync);
     return () => {
       window.cancelAnimationFrame(frame);
-      window.removeEventListener('astroguide-catalog', sync);
-      window.removeEventListener('storage', sync);
+      unsubscribe();
     };
   }, []);
   const result = useMemo(() => {

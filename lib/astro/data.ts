@@ -451,16 +451,17 @@ export function formatDuration(seconds: number): string {
       (seconds / 86400).toLocaleString('en-US', { maximumFractionDigits: 2 }) +
       ' days'
     );
-  if (seconds >= 3600)
-    return (
-      Math.floor(seconds / 3600) +
-      'h ' +
-      Math.floor((seconds % 3600) / 60) +
-      'm'
-    );
-  if (seconds >= 60)
-    return Math.floor(seconds / 60) + 'm ' + (seconds % 60).toFixed(1) + 's';
-  return seconds.toFixed(2) + ' seconds';
+  // Round before splitting minutes and seconds so 119.99 s displays as 2m 0.0s.
+  const tenths = Math.round(seconds * 10);
+  if (tenths >= 36_000) {
+    const minutes = Math.floor(Math.max(seconds, 3600) / 60);
+    return Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm';
+  }
+  const roundedSeconds = seconds.toFixed(2);
+  if (Number(roundedSeconds) >= 60) {
+    return Math.floor(tenths / 600) + 'm ' + ((tenths % 600) / 10).toFixed(1) + 's';
+  }
+  return roundedSeconds + ' seconds';
 }
 export function resolveObject(
   id: string,
@@ -475,6 +476,15 @@ export function resolveObject(
   const s = data.stars.find((s) => s.id === id);
   return s ? starObject(s) : undefined;
 }
+function hasFeatures(value: unknown): value is { features: unknown[] } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'features' in value &&
+    Array.isArray(value.features)
+  );
+}
+
 export async function loadDataset(): Promise<Dataset> {
   const urls = ['stars-3d', 'stars', 'constellations', 'constellation-lines'];
   const [stars, sky, cons, lines] = await Promise.all(
@@ -484,11 +494,18 @@ export async function loadDataset(): Promise<Dataset> {
       return r.json();
     }),
   );
-  if (!Array.isArray(stars)) throw new Error('Invalid star catalog');
+  if (
+    !Array.isArray(stars) ||
+    !hasFeatures(sky) ||
+    !hasFeatures(cons) ||
+    !hasFeatures(lines)
+  ) {
+    throw new Error('Invalid astronomy catalog.');
+  }
   return {
     stars: stars as Star[],
-    sky: (sky as { features: SkyFeature[] }).features,
-    constellations: (cons as { features: Constellation[] }).features,
-    lines: (lines as { features: ConstellationLine[] }).features,
+    sky: sky.features as SkyFeature[],
+    constellations: cons.features as Constellation[],
+    lines: lines.features as ConstellationLine[],
   };
 }

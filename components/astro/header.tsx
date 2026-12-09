@@ -26,7 +26,7 @@ export default function Header({ active }: { active?: string }) {
           My Catalogue
         </Link>
           <Link href="/calculator" className={active === 'calculator' ? 'active' : ''}>
-              Calculator
+            Calculator
           </Link>
       </nav>
       <AccountLink />

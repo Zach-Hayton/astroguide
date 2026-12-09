@@ -1,5 +1,5 @@
 import { Body, EquatorFromVector, GeoVector } from 'astronomy-engine';
-import { getBodyProperties } from './body-properties';
+import { getBodyProperties } from './body-properties.ts';
 import {
   AU_KM,
   DEEP,
@@ -10,7 +10,7 @@ import {
   starObject,
   type Constellation,
   type Star,
-} from './data';
+} from './data.ts';
 
 export type Overview = {
   title: string;
@@ -77,7 +77,7 @@ export async function catalogOverview(
   if (!object) return;
 
   const facts: Overview['facts'] = [];
-  const sources: Overview['sources'] = [];
+  const sources: Overview['sources'] = [['Catalog source', object.source]];
   let description = object.description;
   let ra = object.ra === undefined ? undefined : object.ra / 15;
   let dec = object.dec;
