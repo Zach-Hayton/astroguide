@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   package:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       WRANGLER_SEND_METRICS: 'false'
@@ -33,7 +33,7 @@ jobs:
       - name: Capture browser evidence from the built Worker
         run: |
           npm install --prefix /tmp/astroguide-capture --no-audit --no-fund playwright@1.57.0
-          /tmp/astroguide-capture/node_modules/.bin/playwright install chromium
+          /tmp/astroguide-capture/node_modules/.bin/playwright install --with-deps chromium
           pnpm exec wrangler dev --config dist/server/wrangler.json --local --ip 127.0.0.1 --port 8787 >"$RUNNER_TEMP/worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
