@@ -1,7 +1,5 @@
 name: Capture public AstroGuide walkthrough
-on:
-  push:
-    branches: [docs/submission-evidence]
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
