@@ -19,7 +19,7 @@ import {
   starObject,
   type Dataset,
   type SpaceObject,
-} from './data';
+} from './data.ts';
 
 export type SkyTarget = {
   object: SpaceObject;

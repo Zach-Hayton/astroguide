@@ -1,9 +1,8 @@
 # AstroGuide
 
-An astronomy explorer and observing planner for Five Fish / CSI 3471.
+AstroGuide helps beginning astronomy students explore celestial objects, find targets for their location, and save observation notes. Five Fish built it for Baylor University's CSI 3471 Software Engineering I course.
 
-Team members: Zach Hayton, Diego Huerta, Maddie Quinter, Josh Odjegba,Liza Nikitsenka
-
+Team members are Zach Hayton, Diego Huerta, Maddie Quinter, Joshua Odjegba, and Liza Nikitsenka.
 
 ## Features
 
@@ -12,17 +11,18 @@ Team members: Zach Hayton, Diego Huerta, Maddie Quinter, Josh Odjegba,Liza Nikit
 - Light-travel playback with adjustable speed.
 - An observing planner with city search, optional device location, horizon charts, and upcoming Moon phases.
 - Personal catalogs with saved discoveries, notes, and observation plans.
+- Functional and scientific calculators, including solar-system body properties.
 - Scientific sources, image credits, and model limitations on the Science page.
 
 ## Development
 
-Use Node.js 24 and pnpm. See [TEAM_SETUP.md](TEAM_SETUP.md) for database setup and deployment.
+Use Node.js 24 and pnpm 11.5.0. See [TEAM_SETUP.md](TEAM_SETUP.md) for D1 setup, demo-account configuration, and deployment.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
+pnpm test
 pnpm exec tsc --noEmit
-node research/verify.mjs
 pnpm build:cloudflare
 ```
 
@@ -32,7 +32,14 @@ React and Vinext provide the interface and server routes. Three.js renders the e
 
 The two shared project accounts use salted PBKDF2 password verifiers supplied through the `DEMO_PASSWORD_HASHES` Worker secret. Passwords and local configuration must never be committed. Sessions use random tokens stored as hashes, HttpOnly cookies, expiration, and logout revocation. Catalog writes require a valid session and matching origin.
 
-The Java Spring Boot, DAO, and Derby course backend remains a separate planned integration; the current server is a Cloudflare Worker.
+The course submission uses the web implementation. The three layers are the React interface, TypeScript astronomy and catalog logic, and the Cloudflare D1 persistence layer.
+
+## Quick UI flows
+
+1. In **Explore**, choose a body and compare the cinematic and true-scale views.
+2. In **Tonight**, choose a location and date/time, select an above-horizon target, and choose **Plan observation**.
+3. In **My Catalogue**, open **Planned**, edit the observation to add a note, save, and reload the page to find it again. The grading handout contains the hosted demo sign-in details.
+4. In **Calculator**, enter `2^3^2` in scientific mode to see 512, or choose a solar-system body to fill in its properties.
 
 ## Data and credits
 
@@ -44,4 +51,6 @@ Catalog distances and educational orbital models have measurement and precision 
 
 ## Verification
 
-`research/verify.mjs` checks astronomy data, coordinate conventions, light-time constants, catalog integrity, and guest storage behavior. `research/verify-observing.mjs` checks horizon calculations and Moon phases. `research/verify-accounts.mjs` checks authentication, persistence, and catalog isolation against a running test instance; provide the password through `ASTRO_DEMO_PASSWORD`.
+`pnpm test` runs calculator and input-validation unit tests, account and catalog route tests backed by in-memory SQLite, and astronomy and guest-storage regressions. GitHub Actions also checks TypeScript and builds the Worker.
+
+`pnpm test:accounts` checks account behavior through HTTP on a running local test instance. It uses test credentials supplied through the environment. See [TEAM_SETUP.md](TEAM_SETUP.md) for the setup.

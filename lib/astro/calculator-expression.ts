@@ -1,4 +1,4 @@
-import { calculate, type AngleUnit } from './calculator';
+import { calculate, type AngleUnit } from './calculator.ts';
 
 const operators = {
   '+': { precedence: 1, operation: 'add' },
@@ -91,6 +91,7 @@ export function evaluateExpression(expression: string, angleUnit: AngleUnit) {
         operators[tokens[position] as keyof typeof operators];
       if (precedence < minimumPrecedence) break;
       position++;
+      // Equal-precedence powers are consumed on the right, so 2^3^2 = 2^(3^2).
       const right = readExpression(
         operation === 'power' ? precedence : precedence + 1,
       );

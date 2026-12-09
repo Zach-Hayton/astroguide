@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Observer} from 'astronomy-engine';
-import {observingSky, moonEvents, skyPoint, horizontal, validateObserver} from '../outputs/observing-test.mjs';
+import {observingSky, moonEvents, skyPoint, horizontal, validateObserver} from '../lib/astro/observing.ts';
 import {starObject} from '../lib/astro/data.ts';
 import {readCatalog, discover, updateDiscovery} from '../lib/astro/catalog.ts';
 const data={stars:JSON.parse(readFileSync('public/data/stars-3d.json','utf8')),sky:[],lines:[],constellations:[]};
@@ -24,7 +24,8 @@ assert.throws(()=>validateObserver(0,0,new Date('invalid')));
 const phases=moonEvents(new Date('2024-04-08T00:00:00Z'));
 assert.equal(phases[0].name,'New Moon');
 assert.ok(Math.abs(phases[0].date-new Date('2024-04-08T18:21:00Z'))<120000,'New Moon must agree with NASA table within two minutes');
-assert.equal(phases.length,6);
+assert.equal(phases.length,8);
+assert.deepEqual(phases.map(p=>p.phase),[0,1,2,3,4,5,6,7]);
 assert.ok(phases.every((p,i)=>!i||p.date>phases[i-1].date));
 const memory=new Map([['astroguide.guest-catalog.v1',JSON.stringify([{id:'earth',name:'Earth',type:'Planet',viewedAt:date.toISOString(),saved:true,note:'Existing note'}])]]);
 globalThis.localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};
