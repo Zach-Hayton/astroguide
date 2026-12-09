@@ -1,0 +1,84 @@
+name: Capture final web submission evidence
+on:
+  push:
+    branches: [docs/submission-evidence]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 35d02b4a50009cc84e47595c66fd0a9e6490c9ab
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.5.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:cloudflare
+      - name: Archive the built Worker and static assets
+        run: |
+          test -f dist/server/wrangler.json
+          mkdir -p evidence
+          zip -q -r evidence/FiveFish-Worker.zip dist
+          printf '%s\n' '35d02b4a50009cc84e47595c66fd0a9e6490c9ab' > evidence/source-commit.txt
+      - name: Capture browser evidence from the built Worker
+        run: |
+          npm install --prefix /tmp/astroguide-capture --no-audit --no-fund playwright@1.57.0
+          /tmp/astroguide-capture/node_modules/.bin/playwright install chromium
+          pnpm exec wrangler dev --config dist/server/wrangler.json --local --ip 127.0.0.1 --port 8787 >"$RUNNER_TEMP/worker.log" 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 3 http://127.0.0.1:8787/login -o /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'JS'
+          import { chromium } from '/tmp/astroguide-capture/node_modules/playwright/index.mjs';
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage({ viewport: { width: 1440, height: 980 }, deviceScaleFactor: 1.25 });
+            await page.goto('http://127.0.0.1:8787/login');
+            await page.getByLabel('Username').waitFor();
+            await page.screenshot({ path: 'evidence/login.png', fullPage: false });
+            await page.goto('http://127.0.0.1:8787/tonight');
+            const plan = page.getByRole('button', { name: 'Plan observation', exact: true });
+            await plan.waitFor();
+            await page.screenshot({ path: 'evidence/tonight.png', fullPage: false });
+            await plan.click();
+            await page.getByRole('button', { name: 'Planned', exact: true }).waitFor();
+            await page.goto('http://127.0.0.1:8787/catalog');
+            await page.getByRole('tab', { name: /Planned/ }).click();
+            await page.getByText('Planned observation', { exact: false }).first().waitFor();
+            await page.screenshot({ path: 'evidence/catalog.png', fullPage: false });
+            console.log('PASS: built Worker login form, Tonight planner, and guest plan persisted after navigation.');
+          } finally {
+            await browser.close();
+          }
+          JS
+      - name: Probe the hosted login page without credentials
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          try {
+            const result = await fetch('https://astroguide.zhayton.workers.dev/login', { signal: AbortSignal.timeout(10000) });
+            const page = await result.text();
+            console.log('Hosted login HTTP status:', result.status, '| AstroGuide branded response:', /astroguide/i.test(page));
+          } catch (error) {
+            console.log('Hosted login check unavailable:', error.message);
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: five-fish-submission-evidence
+          path: evidence/
+          retention-days: 3
