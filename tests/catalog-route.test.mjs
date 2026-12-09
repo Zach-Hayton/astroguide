@@ -158,6 +158,7 @@ test('accepts normalized usernames and issues a secure cookie over HTTPS', async
 test('rejects incorrect passwords and unknown usernames', async () => {
   assert.equal((await account.POST(loginRequest('user1', 'incorrect'))).status, 401);
   assert.equal((await account.POST(loginRequest('unknown', testPassword))).status, 401);
+  assert.equal((await account.POST(loginRequest('constructor', testPassword))).status, 401);
 });
 
 test('rejects account writes from another origin', async () => {

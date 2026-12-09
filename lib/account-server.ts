@@ -16,8 +16,11 @@ export async function passwordMatches(username: string, password: string) {
     string,
     { salt: string; hash: string }
   >;
-  const entry = users[username] ?? users.user1;
-  if (!entry) throw Error('Account setup is unavailable.');
+  const account =
+    username === 'user1' || username === 'user2' ? users[username] : undefined;
+  // Use the same hashing work for unknown names without treating them as accounts.
+  const verifier = account ?? users.user1;
+  if (!verifier) throw Error('Account setup is unavailable.');
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(password),
@@ -25,7 +28,7 @@ export async function passwordMatches(username: string, password: string) {
     false,
     ['deriveBits'],
   );
-  const salt = Uint8Array.from(entry.salt.match(/../g)!, (x) =>
+  const salt = Uint8Array.from(verifier.salt.match(/../g)!, (x) =>
     parseInt(x, 16),
   );
   const actual = hex(
@@ -35,14 +38,10 @@ export async function passwordMatches(username: string, password: string) {
       256,
     ),
   );
-  let diff = actual.length ^ entry.hash.length;
+  let diff = actual.length ^ verifier.hash.length;
   for (let i = 0; i < actual.length; i++)
-    diff |= actual.charCodeAt(i) ^ entry.hash.charCodeAt(i);
-  return (
-    diff === 0 &&
-    (username === 'user1' || username === 'user2') &&
-    !!users[username]
-  );
+    diff |= actual.charCodeAt(i) ^ verifier.hash.charCodeAt(i);
+  return diff === 0 && !!account;
 }
 export function sameOrigin(request: Request) {
   return request.headers.get('origin') === new URL(request.url).origin;
