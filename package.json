@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vinext dev",
     "test": "node --test tests/*.test.mjs research/verify.mjs research/verify-observing.mjs",
+    "test:unit": "node --test tests/astronomy-data.test.mjs tests/calculator.test.mjs tests/catalog-validation.test.mjs tests/observing.test.mjs",
     "test:accounts": "node research/verify-accounts.mjs",
     "build": "node scripts/build-cloudflare.mjs",
     "build:sites": "vinext build",

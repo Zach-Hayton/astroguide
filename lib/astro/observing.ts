@@ -27,8 +27,12 @@ export type SkyTarget = {
   azimuth: number;
   direction: string;
 };
-export const compass = (degrees: number) =>
-  ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
+const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+
+export function compass(degrees: number) {
+  const sector = Math.round(degrees / 45);
+  return directions[((sector % directions.length) + directions.length) % directions.length];
+}
 export function validateObserver(
   latitude: number,
   longitude: number,
