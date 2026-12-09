@@ -21,6 +21,7 @@ Use Node.js 24 and pnpm 11.5.0. See [TEAM_SETUP.md](TEAM_SETUP.md) for D1 setup,
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
+pnpm test:unit
 pnpm test
 pnpm exec tsc --noEmit
 pnpm build:cloudflare
@@ -49,7 +50,14 @@ NASA, ESA/Hubble, EHT, and Solar System Scope images retain their source credits
 
 Catalog distances and educational orbital models have measurement and precision limits. Cinematic glow, stellar surfaces, and deep-space geometry are visual interpretations. The Science page distinguishes those effects from catalog measurements.
 
+
+## Course project
+
+The [final documentation outline](docs/final-project-outline.md) maps the original iteration work to the approved web implementation and the instructor's seven-section template.
+
 ## Verification
+
+`pnpm test:unit` runs the isolated calculator, catalog validation, astronomy data, and observing tests. It requires neither a D1 database nor demo credentials.
 
 `pnpm test` runs calculator, input-validation, catalog client, and research tests. It also runs the account and catalog handlers against in-memory SQLite and checks the astronomy models against reference data. GitHub Actions checks TypeScript and builds the Worker.
 

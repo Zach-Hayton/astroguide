@@ -22,6 +22,7 @@ pnpm exec wrangler d1 migrations apply DB --local --config wrangler.cloudflare.j
 ## Checks before a pull request
 
 ```sh
+pnpm test:unit
 pnpm test
 pnpm exec tsc --noEmit
 pnpm build:cloudflare

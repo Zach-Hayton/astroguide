@@ -476,6 +476,15 @@ export function resolveObject(
   const s = data.stars.find((s) => s.id === id);
   return s ? starObject(s) : undefined;
 }
+function hasFeatures(value: unknown): value is { features: unknown[] } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'features' in value &&
+    Array.isArray(value.features)
+  );
+}
+
 export async function loadDataset(): Promise<Dataset> {
   const urls = ['stars-3d', 'stars', 'constellations', 'constellation-lines'];
   const [stars, sky, cons, lines] = await Promise.all(
@@ -487,16 +496,16 @@ export async function loadDataset(): Promise<Dataset> {
   );
   if (
     !Array.isArray(stars) ||
-    !Array.isArray(sky?.features) ||
-    !Array.isArray(cons?.features) ||
-    !Array.isArray(lines?.features)
+    !hasFeatures(sky) ||
+    !hasFeatures(cons) ||
+    !hasFeatures(lines)
   ) {
     throw new Error('Invalid astronomy catalog.');
   }
   return {
     stars: stars as Star[],
-    sky: (sky as { features: SkyFeature[] }).features,
-    constellations: (cons as { features: Constellation[] }).features,
-    lines: (lines as { features: ConstellationLine[] }).features,
+    sky: sky.features as SkyFeature[],
+    constellations: cons.features as Constellation[],
+    lines: lines.features as ConstellationLine[],
   };
 }
